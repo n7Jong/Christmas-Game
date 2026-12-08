@@ -2,10 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <title>The Ring</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <meta name="theme-color" content="#071a12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="The Ring">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='38' fill='%23071a12'/%3E%3Ccircle cx='90' cy='86' r='49' fill='none' stroke='%231fa65a' stroke-width='16'/%3E%3Ccircle cx='90' cy='144' r='14' fill='%23e63946' stroke='%23ffd166' stroke-width='6'/%3E%3C/svg%3E">
+<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22The%20Ring%22%2C%22short_name%22%3A%22The%20Ring%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23071a12%22%2C%22theme_color%22%3A%22%23071a12%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxODAgMTgwIj48cmVjdCB3aWR0aD0iMTgwIiBoZWlnaHQ9IjE4MCIgcng9IjM4IiBmaWxsPSIjMDcxYTEyIi8+PGNpcmNsZSBjeD0iOTAiIGN5PSI4NiIgcj0iNDkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFmYTY1YSIgc3Ryb2tlLXdpZHRoPSIxNiIvPjxjaXJjbGUgY3g9IjkwIiBjeT0iMTQ0IiByPSIxNCIgZmlsbD0iI2U2Mzk0NiIgc3Ryb2tlPSIjZmZkMTY2IiBzdHJva2Utd2lkdGg9IjYiLz48L3N2Zz4%3D%22%2C%22sizes%22%3A%22180x180%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D">
 <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* Design plan (Christmas): pine-green night, candy-cane red, gold. Fredoka (rounded, game-like) + Mountains of Christmas for titles. Was: late-night party game. Deep ink background, one hot accent (ring red), mint for "answer / go", amber for warnings. Display face Bricolage, body Fredoka. Dark in both schemes (it's a game played in a room, lights low). */
@@ -38,6 +43,14 @@ button:hover{filter:brightness(1.15)} button:active{transform:scale(.97)} button
   <div class="logo"><span class="logo-o"></span><h1>The Ring</h1></div>
   <div id="hud" class="hud hidden"><span id="hudRound"></span><span id="hudLeft"></span><button id="btnQuit" class="ghost">Quit</button></div>
 </header>
+<div id="avatarHud" class="avatar-hud hidden" role="group" aria-label="Players remaining"></div>
+<section id="splash" class="wrap splash-screen">
+  <div class="splash-mark" aria-hidden="true"><span class="logo-o"></span></div>
+  <p class="kicker">🎄 Christmas party game</p>
+  <h2>The Ring</h2>
+  <p class="splash-sub">One phone. One circle. Who gets the call?</p>
+  <button id="btnPlay" class="btn-main splash-play">PLAY</button>
+</section>
 
 <style>
 .hero{padding:18px 4px 22px}.hero h2{font-size:clamp(2rem,6vw,3.2rem);font-weight:800;letter-spacing:-.03em;margin-bottom:10px}.hero p{max-width:60ch;margin:0}
@@ -57,7 +70,7 @@ button:hover{filter:brightness(1.15)} button:active{transform:scale(.97)} button
 .glist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;padding:0;list-style:none}
 .glist li{background:var(--deep);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:.9rem}.glist b{display:block}
 </style>
-<section id="setup" class="wrap">
+<section id="setup" class="wrap hidden">
   <div class="hero">
     <p class="kicker">🎄 Christmas party game · 15–20 players</p>
     <h2>Who's getting the call? 🎅</h2>
@@ -301,6 +314,9 @@ button:disabled{box-shadow:0 2px 0 #0005}
     <p class="mute small">There was no game this time. Glitched calls are rare, so you can't see them coming.</p>
     <div class="row"><button id="btnGlCont" class="btn-main">Continue</button></div>
   </div>
+</div>
+<div id="outReveal" class="out-reveal hidden" role="dialog" aria-modal="true" aria-live="assertive" aria-labelledby="outTitle">
+  <div class="out-content"><span class="out-mark" aria-hidden="true">✕</span><p class="kicker">The circle gets smaller</p><h2 id="outTitle">OUT!</h2><p id="outNames" class="out-name"></p><button id="btnOutContinue" class="btn-main">Continue</button></div>
 </div>
 
 <script>
@@ -862,32 +878,40 @@ const GAMES=[
 
 /* ---------- state ---------- */
 const MIN=15,MAX=20;
-let count=Math.min(MAX,Math.max(MIN,store.get('ring-count')||15)),names=store.get('ring-names')||[],players=[],round=0,lastGame=null,caller=null,curGame=null,selected=new Set();
+const avatarColors=['#e63946','#1fa65a','#d19a1a','#2878b8','#d05a8f','#55a69a'];
+let count=Math.min(MAX,Math.max(MIN,store.get('ring-count')||15)),names=store.get('ring-names')||[],playerColors=store.get('ring-colors')||[],players=[],round=0,lastGame=null,caller=null,curGame=null,selected=new Set();
 const alive=()=>players.filter(p=>p.alive);
+const compactMark=(name,index)=>/^Player \d+$/i.test(name)?String(index+1):name.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
 
 /* ---------- setup ---------- */
-function renderNames(){const box=$('#names');box.innerHTML='';for(let i=0;i<count;i++){const l=document.createElement('label');l.className='name-field';l.innerHTML=`<span>${i+1}</span><input maxlength="16" placeholder="Player ${i+1}" autocomplete="off">`;const inp=l.querySelector('input');inp.value=names[i]||'';inp.oninput=()=>{names[i]=inp.value;store.set('ring-names',names)};box.appendChild(l)}
- $('#count').textContent=count;$('#minus').disabled=count<=MIN;$('#plus').disabled=count>=MAX;store.set('ring-count',count)}
+function renderNames(){const box=$('#names');box.innerHTML='';for(let i=0;i<count;i++){const l=document.createElement('div');l.className='name-field';l.innerHTML=`<button class="avatar-chip" type="button" style="--avatar:${playerColors[i]||avatarColors[i%avatarColors.length]}" aria-label="Change Player ${i+1} avatar color"></button><label class="player-number" for="player-name-${i}">${i+1}</label><input id="player-name-${i}" maxlength="16" placeholder="Player ${i+1}" autocomplete="off">`;const inp=l.querySelector('input'),chip=l.querySelector('.avatar-chip');inp.value=names[i]||'';inp.oninput=()=>{names[i]=inp.value;store.set('ring-names',names)};chip.onclick=()=>{const current=playerColors[i]||avatarColors[i%avatarColors.length],next=(avatarColors.indexOf(current)+1)%avatarColors.length;playerColors[i]=avatarColors[next];store.set('ring-colors',playerColors);chip.style.setProperty('--avatar',playerColors[i])};box.appendChild(l)}
+ const countEl=$('#count');countEl.textContent=count;countEl.classList.remove('counter-pop');void countEl.offsetWidth;countEl.classList.add('counter-pop');$('#minus').disabled=count<=MIN;$('#plus').disabled=count>=MAX;store.set('ring-count',count)}
 $('#minus').onclick=()=>{if(count>MIN){count--;renderNames()}};
 $('#plus').onclick=()=>{if(count<MAX){count++;renderNames()}};
 $('#btnShuffle').onclick=()=>{const s=shuffle(names.slice(0,count).concat(Array(Math.max(0,count-names.length)).fill('')).slice(0,count));names=s;store.set('ring-names',names);renderNames()};
-$('#btnClear').onclick=()=>{names=[];store.set('ring-names',names);renderNames()};
+$('#btnClear').onclick=()=>{if(names.some(n=>String(n||'').trim())&&!confirm('Clear all player names?'))return;names=[];store.set('ring-names',names);renderNames()};
 const GEN={generic:true,caller:'the player who answered',opponent:'the opponent',target:null};
 const gItem=g=>`<details class="gitem"><summary><span class="gi">${g.icon}</span><span class="gt"><b>${esc(g.name)}</b><small>${esc(g.tag)}</small></span><em class="badge${g.duel?' duel':''}">${g.type}</em></summary><ol>${g.rules(GEN).map(r=>`<li>${r}</li>`).join('')}</ol></details>`;
 $('#gameList').innerHTML=`<h4>Group games (${GAMES.filter(g=>!g.duel).length})</h4>${GAMES.filter(g=>!g.duel).map(gItem).join('')}<h4>1v1 duels (${GAMES.filter(g=>g.duel).length})</h4><p class="mute small" style="margin:0 0 8px">The player who answered the call faces an opponent picked at random by the phone. Loser is out. With two players left, the game is always a duel.</p>${GAMES.filter(g=>g.duel).map(gItem).join('')}`;
 function cleanNames(){const out=[],seen={};for(let i=0;i<count;i++){let n=(names[i]||'').trim()||`Player ${i+1}`;const base=n;let k=2;while(seen[n.toLowerCase()])n=`${base} ${k++}`;seen[n.toLowerCase()]=1;out.push(n)}return out}
-$('#btnStart').onclick=()=>{unlockAll();players=cleanNames().map(n=>({name:n,alive:true,out:null}));newGame()};
+$('#btnPlay').onclick=()=>show('setup');
+let wakeLock=null;
+async function requestWakeLock(){try{if('wakeLock'in navigator)wakeLock=await navigator.wakeLock.request('screen')}catch(e){wakeLock=null}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&players.length&&alive().length>1)requestWakeLock()});
+$('#btnStart').onclick=()=>{unlockAll();requestWakeLock();players=cleanNames().map((n,i)=>({name:n,alive:true,out:null,color:playerColors[i]||avatarColors[i%avatarColors.length]}));newGame()};
 function newGame(){players.forEach(p=>{p.alive=true;p.out=null});round=0;lastGame=null;startRound()}
 
 /* ---------- screens ---------- */
-function show(id){['setup','stage','game','win'].forEach(s=>$('#'+s).classList.toggle('hidden',s!==id));$('#hud').classList.toggle('hidden',id==='setup'||id==='win');$('#hudRound').innerHTML=`Round <b>${round}</b>`;$('#hudLeft').innerHTML=`<b>${alive().length}</b> left`;window.scrollTo(0,0)}
+function show(id){['splash','setup','stage','game','win'].forEach(s=>$('#'+s).classList.toggle('hidden',s!==id));$('#hud').classList.toggle('hidden',id==='splash'||id==='setup'||id==='win');$('#avatarHud').classList.toggle('hidden',id==='splash'||id==='setup'||id==='win');$('#hudRound').innerHTML=`Round <b>${round}</b>`;$('#hudLeft').innerHTML=`<b>${alive().length}</b> left`;if(id!=='splash'&&id!=='setup')renderAvatarHud();document.querySelectorAll('.screen-enter').forEach(el=>el.classList.remove('screen-enter'));const active=$('#'+id);void active.offsetWidth;active.classList.add('screen-enter');window.scrollTo(0,0)}
+
+function renderAvatarHud(){const box=$('#avatarHud');box.innerHTML=players.map((p,i)=>`<span class="avatar${p.alive?'':' eliminated'}" style="--avatar:${p.color||avatarColors[i%avatarColors.length]}" title="${esc(p.name)}${p.alive?'':' — OUT'}" aria-label="${esc(p.name)}${p.alive?'':' eliminated'}">${esc(compactMark(p.name,i))}${p.alive?'':'<i aria-hidden="true">×</i>'}</span>`).join('')}
 
 /* ---------- stage: wait & ring ---------- */
-function layoutSeats(){const ar=$('#arena');ar.querySelectorAll('.seat').forEach(s=>s.remove());const al=alive(),n=al.length;
- al.forEach((p,i)=>{const a=-Math.PI/2+i*2*Math.PI/n,s=document.createElement('div');s.className='seat';s.dataset.name=p.name;s.textContent=p.name;s.style.left=(50+43*Math.cos(a))+'%';s.style.top=(50+43*Math.sin(a))+'%';ar.appendChild(s)})}
+function layoutSeats(){const ar=$('#arena');ar.querySelectorAll('.seat').forEach(s=>s.remove());const al=alive(),n=al.length,r=n>17?39:n>13?41:43;
+ al.forEach((p,i)=>{const a=-Math.PI/2+i*2*Math.PI/n,s=document.createElement('div'),compact=n>13;s.className='seat';s.dataset.name=p.name;s.textContent=compact?compactMark(p.name,players.indexOf(p)):p.name;s.title=p.name;s.setAttribute('aria-label',p.name);s.style.left=(50+r*Math.cos(a))+'%';s.style.top=(50+r*Math.sin(a))+'%';s.style.setProperty('--seat',p.color||avatarColors[i%avatarColors.length]);s.style.maxWidth=compact?Math.max(28,Math.round(.75*2*(r/100)*ar.clientWidth*Math.sin(Math.PI/n)) )+'px':'';ar.appendChild(s)})}
 function setPhone(st){const r=st==='ring';$('#stage').classList.toggle('calling',r);$('#phone').classList.toggle('ringing',r);$('#phIdle').classList.toggle('hidden',r);$('#phRing').classList.toggle('hidden',!r)}
 function renderOut(){const out=players.filter(p=>!p.alive).sort((a,b)=>a.out-b.out);$('#outList').innerHTML=out.length?out.map(p=>`<span title="Out in round ${p.out}">${esc(p.name)}</span>`).join(''):''}
-function startRound(){main.clear();stopRing();endWidget();round++;caller=null;show('stage');layoutSeats();setPhone('idle');$('#phone').classList.remove('glitch');glitched=false;renderOut();$('#btnRingNow').disabled=false;
+function startRound(){main.clear();stopRing();endWidget();$('#outReveal').classList.add('hidden');round++;caller=null;show('stage');layoutSeats();setPhone('idle');$('#phone').classList.remove('glitch');glitched=false;renderOut();renderAvatarHud();$('#btnRingNow').disabled=false;
  $('#stageMsg').innerHTML=round===1?'Put the phone in the middle and sit in a circle.<br><span class="mute small">It will ring in 5–10 seconds.</span>':'Back in the circle… <span class="mute">the phone could ring any second.</span>';
  main.later(ring,5000+Math.random()*5000)}
 /* The Glitch: only while 7+ players remain, each call has a 1–2% chance (rolled fresh every call) of being glitched. Answering a glitched call = eliminated. */
@@ -897,7 +921,7 @@ const scramble=s=>s.split('').map(c=>c!==' '&&Math.random()<.35?pick('#$%&@!?*01
 function ring(){main.clear();$('#btnRingNow').disabled=true;caller=pick(alive());
  glitched=alive().length>=7&&Math.random()<glitchChance();
  setPhone('ring');$('#phone').classList.toggle('glitch',glitched);$('#callName').textContent=caller.name;$('#callAv').textContent=caller.name.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
- $('#stageMsg').innerHTML=`📞 ${b(caller.name)}, answer the phone!`;document.querySelectorAll('.seat').forEach(s=>s.classList.toggle('called',s.dataset.name===caller.name));
+ $('#stageMsg').innerHTML=`📞 ${b(caller.name)}, answer the phone!`;$('#callAv').textContent=compactMark(caller.name,players.indexOf(caller));document.querySelectorAll('.seat').forEach(s=>s.classList.toggle('called',s.dataset.name===caller.name));
  if(glitched)main.every(()=>{$('#callName').textContent=Math.random()<.6?scramble(caller.name):caller.name},140);
  const D=5+Math.random()*5;startRing(D,glitched);vib(vibPat(D));
  const announce=()=>{speak(`Call for ${caller.name}. Please answer the phone!`);vib([300,120,300])};
@@ -907,7 +931,7 @@ function answer(){if(!caller||!$('#phone').classList.contains('ringing'))return;
  setPhone('idle');sfx.beep(660,.1);startGame()}
 function glitchOut(){glitched=false;$('#phone').classList.remove('glitch');setPhone('idle');sfx.static();vib([100,50,100,50,600]);
  caller.alive=false;caller.out=round;$('#glMsg').innerHTML=`${b(caller.name)} answered a glitched call and is <b>ELIMINATED</b>.`;
- $('#hudLeft').innerHTML=`<b>${alive().length}</b> left`;$('#glitchOv').classList.remove('hidden');$('#btnGlCont').focus()}
+ $('#hudLeft').innerHTML=`<b>${alive().length}</b> left`;renderAvatarHud();document.body.classList.add('impact');setTimeout(()=>document.body.classList.remove('impact'),500);$('#glitchOv').classList.remove('hidden');$('#btnGlCont').focus()}
 $('#btnGlCont').onclick=()=>{$('#glitchOv').classList.add('hidden');if(alive().length<=1)finish();else startRound()};
 $('#phone').onclick=answer;
 $('#btnRingNow').onclick=()=>{A();ring()};
@@ -929,15 +953,20 @@ function renderPicker(){const al=alive(),box=$('#picker');box.innerHTML='';al.fo
 function toggle(n,on){if(on===undefined)on=!selected.has(n);on?selected.add(n):selected.delete(n);renderPicker()}
 $('#pickAll').onclick=()=>{selected=new Set(alive().map(p=>p.name));renderPicker()};
 $('#pickNone').onclick=()=>{selected=new Set();renderPicker()};
-$('#btnConfirm').onclick=()=>{endWidget();const out=[...selected];out.forEach(n=>{const p=players.find(x=>x.name===n);if(p){p.alive=false;p.out=round}});if(out.length)sfx.elim();if(alive().length<=1)finish();else startRound()};
+let outPending=false;
+function continueAfterOut(){if(!outPending)return;outPending=false;main.clear();$('#outReveal').classList.add('hidden');renderAvatarHud();if(alive().length<=1)finish();else startRound()}
+$('#btnOutContinue').onclick=continueAfterOut;
+$('#btnConfirm').onclick=()=>{endWidget();const out=[...selected];out.forEach(n=>{const p=players.find(x=>x.name===n);if(p){p.alive=false;p.out=round}});if(!out.length){startRound();return}
+ outPending=true;$('#outNames').textContent=out.join(' · ');$('#outReveal').classList.remove('hidden');$('#btnOutContinue').focus();sfx.elim();vib([180,80,360]);document.body.classList.remove('impact');void document.body.offsetWidth;document.body.classList.add('impact');setTimeout(()=>document.body.classList.remove('impact'),500);main.later(continueAfterOut,2600)};
 
 /* ---------- win / quit ---------- */
-function finish(){stopRing();burstConfetti();main.clear();endWidget();const w=alive()[0];show('win');$('#winName').textContent=w?w.name:'—';$('#winStats').textContent=`Survived ${round} round${round>1?'s':''} against ${players.length-1} other players.`;sfx.win();vib([200,100,200,100,400])}
-$('#btnAgain').onclick=()=>{A();newGame()};
+function releaseWakeLock(){if(wakeLock){wakeLock.release().catch(()=>{});wakeLock=null}}
+function finish(){releaseWakeLock();stopRing();burstConfetti();main.clear();endWidget();const w=alive()[0];show('win');$('#winName').textContent=w?w.name:'—';$('#winStats').textContent=`Survived ${round} round${round>1?'s':''} against ${players.length-1} other players.`;sfx.win();vib([200,100,200,100,400])}
+$('#btnAgain').onclick=()=>{A();requestWakeLock();newGame()};
 $('#btnNew').onclick=()=>{show('setup');renderNames()};
 let quitArm=null;
 $('#btnQuit').onclick=()=>{const q=$('#btnQuit');if(!quitArm){q.textContent='Tap again to quit';quitArm=setTimeout(()=>{q.textContent='Quit';quitArm=null},2500);return}
- clearTimeout(quitArm);quitArm=null;q.textContent='Quit';$('#glitchOv').classList.add('hidden');stopRing();main.clear();endWidget();vib(0);show('setup');renderNames()};
+ clearTimeout(quitArm);quitArm=null;q.textContent='Quit';releaseWakeLock();$('#glitchOv').classList.add('hidden');stopRing();main.clear();endWidget();vib(0);show('setup');renderNames()};
 
 
 /* ---------- Christmas atmosphere: snow, garland lights, confetti ---------- */
@@ -965,7 +994,78 @@ $('#btnTestVoice').onclick=()=>{unlockAll();startRing(2.4,false);const n=$('#voi
   start(v){ok=true;n.textContent=`✅ The voice started (${v?v.name:'default voice'}). If you cannot hear it, turn the volume up and switch off silent mode.`},
   err(e){bad=true;n.textContent=`❌ Voice error: ${e}. Try opening the page in Safari. Captions still show on screen.`}}),2500);
  setTimeout(()=>{if(!ok&&!bad)n.textContent=`⚠️ The voice never started (voices found: ${nv}). This app or browser is blocking speech here. Try opening the page in Safari. Captions still show on screen.`},7500)};
+document.addEventListener('pointerdown',e=>{const bt=e.target.closest('button');if(!bt||bt.disabled)return;tone(1320,.025,'sine',.035);vib(8)},{passive:true});
 renderNames();
 </script>
+<style id="mobile-game-shell">
+:root{--safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);--safe-l:env(safe-area-inset-left,0px);--safe-r:env(safe-area-inset-right,0px);--shell-w:480px;--gold:#ffd166;--pine:#0b2419}
+html{height:100%;overscroll-behavior:none;touch-action:manipulation}
+body{height:100dvh;min-height:100svh;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;user-select:none;-webkit-user-select:none;padding:0;isolation:isolate}
+input,textarea{user-select:text;-webkit-user-select:text}
+button{min-height:52px;touch-action:manipulation;transition:transform .12s cubic-bezier(.2,.8,.2,1),filter .2s,box-shadow .12s}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.top{position:fixed;z-index:40;top:0;left:50%;transform:translateX(-50%);width:min(var(--shell-w),calc(100vw - var(--safe-l) - var(--safe-r)));height:calc(var(--safe-t) + 66px);margin:0;padding:calc(var(--safe-t) + 4px) 16px 4px;box-sizing:border-box;background:linear-gradient(180deg,#0b2419f5,#0b2419dd);border-bottom:1px solid #ffd16633;backdrop-filter:blur(12px)}
+.logo h1{font-size:clamp(1.7rem,7vw,2.1rem)}
+.hud{font-size:16px;gap:8px}.hud button{min-height:42px;padding:.3em .8em;font-size:15px}
+.avatar-hud{position:fixed;z-index:39;top:calc(var(--safe-t) + 66px);left:50%;transform:translateX(-50%);width:min(var(--shell-w),calc(100vw - var(--safe-l) - var(--safe-r)));height:42px;display:flex;align-items:center;gap:5px;padding:4px 10px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;background:#0b2419ed;border-bottom:1px solid #ffd16622}
+.avatar-hud::-webkit-scrollbar{display:none}
+.avatar{position:relative;display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border:2px solid #fff9;border-radius:50%;background:var(--avatar);color:#fff;font-size:12px;font-weight:700;box-shadow:0 2px 4px #0008}
+.avatar.eliminated{filter:grayscale(1);opacity:.42}.avatar i{position:absolute;inset:-3px;display:grid;place-items:center;color:#fff;font-size:28px;font-style:normal;font-weight:700;text-shadow:0 1px 5px #000}
+section.wrap{position:fixed;z-index:2;top:calc(var(--safe-t) + 108px);bottom:calc(var(--safe-b) + 8px);left:50%;transform:translateX(-50%);width:min(var(--shell-w),calc(100vw - var(--safe-l) - var(--safe-r)));max-width:none;margin:0;padding:12px 14px;overflow:hidden;background:linear-gradient(180deg,#0b2419ef,#071a12f4);border-left:1px solid #ffd16624;border-right:1px solid #ffd16624;display:flex;flex-direction:column;gap:10px}
+.screen-enter{animation:screenIn .32s cubic-bezier(.2,.8,.2,1) both}
+@keyframes screenIn{from{opacity:0;transform:translate(-50%,10px) scale(.985)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+.splash-screen{align-items:center;justify-content:center;text-align:center;padding:24px!important}
+.splash-mark{display:grid;place-items:center;width:clamp(112px,34vw,168px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#ffd1662a,transparent 68%);animation:pop .55s both}
+.splash-mark .logo-o{width:72px;height:72px;border-width:13px}.splash-mark .logo-o::after{width:27px;height:27px;bottom:-17px}
+.splash-screen h2{font-family:'Mountains of Christmas',cursive;font-size:clamp(3.2rem,14vw,5.2rem);line-height:1;color:var(--gold);text-shadow:0 4px 0 #7a1523,0 0 24px #ffd16655}
+.splash-sub{font-size:20px;color:#e4eedf;margin:0 0 12px}.splash-play{width:min(100%,320px);min-height:68px;margin-top:auto;font-size:26px;letter-spacing:0;box-shadow:0 7px 0 #790d19,0 14px 28px #0008}
+.counter-pop{animation:counterPop .22s ease-out}@keyframes counterPop{50%{transform:scale(1.2);color:#fff}}
+#setup{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#setup .hero{padding:6px 4px 4px}.hero h2{font-size:clamp(2rem,8vw,3rem);margin-bottom:6px}.hero p.mute{font-size:18px;line-height:1.35}
+#setup>.card{padding:14px;flex:none}.count-row label{font-size:19px}.stepper button{width:52px;height:52px;font-size:28px}.stepper output{min-width:2ch;font-size:32px}
+.names{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0}.name-field{min-width:0;min-height:48px;padding:3px 8px;gap:5px}.avatar-chip{width:42px;height:42px;min-width:42px;min-height:42px;flex:0 0 42px;border-radius:50%;padding:0;background:var(--avatar);border:3px solid #fff;box-shadow:0 2px 6px #0008}.player-number{width:24px;flex:0 0 24px;text-align:center;color:var(--mute);font-size:14px;font-weight:700}.name-field input{font-size:17px}
+.voice-row{min-height:56px}.tgl{font-size:18px}.tgl input{width:24px;height:24px}
+.setup-actions{position:sticky;bottom:-14px;z-index:3;display:grid;grid-template-columns:1fr 1fr;padding:10px 0 calc(8px + var(--safe-b));background:linear-gradient(180deg,#0f2b1ef0,#0f2b1e 40%)}.setup-actions #btnStart{grid-column:1/-1;min-height:62px;font-size:21px}.setup-actions button:not(#btnStart){font-size:16px}
+.howto{margin-top:0;flex:none}.howto summary{min-height:52px;display:flex;align-items:center;font-size:18px}.howto ol,.howto p{font-size:18px}
+#stage{align-items:center;text-align:center}.stage-msg{width:100%;font-size:clamp(18px,5vw,24px);line-height:1.25;margin:0;min-height:2.4em}
+.arena{flex:1;min-height:220px;width:min(100%,430px);max-height:min(58vh,calc(100% - 96px));aspect-ratio:1;margin:0 auto}
+.arena::before{inset:8%}.seat{font-size:clamp(12px,3vw,16px);max-width:27%;padding:5px 8px;line-height:1.1;background:var(--seat)!important}
+.phone{width:34%;min-width:112px;max-width:170px;padding:5px}.screen p{font-size:16px}.call-name{font-size:clamp(22px,6vw,32px)}
+.stage-tools{margin:0}.stage-tools button{min-height:48px;font-size:16px}.out-list{max-height:54px;overflow:auto;margin:0}
+#stage.calling .arena{position:absolute;z-index:3;inset:0;width:100%;height:100%;max-height:none;min-height:0;margin:0;aspect-ratio:auto;background:radial-gradient(ellipse at 50% 40%,#1d3528,#090d0b 76%)}
+#stage.calling .phone.ringing{position:absolute;inset:0;width:100%;height:100%;max-width:none;min-width:0;aspect-ratio:auto;padding:0;transform:none;border:0;border-radius:0;box-shadow:none;animation:none}
+#stage.calling .phone.ringing::before{inset:8px;border-radius:24px;pointer-events:none}
+#stage.calling .screen{border-radius:0;padding:0}
+#phRing{padding:clamp(24px,8cqw,56px) 8cqw calc(22px + var(--safe-b))!important}
+#phRing .ip-av{width:clamp(76px,22cqw,112px);height:clamp(76px,22cqw,112px);font-size:clamp(30px,9cqw,48px)}
+#phRing .call-name{font-size:clamp(28px,9cqw,46px);max-width:100%;overflow-wrap:anywhere}
+#phRing .ip-sub,#phRing .ip-mob{font-size:clamp(17px,4.8cqw,22px)}
+#phRing .ip-acc{width:clamp(82px,24cqw,116px);height:clamp(82px,24cqw,116px);min-height:0;font-size:clamp(38px,10cqw,50px);box-shadow:0 7px 0 #176b32,0 0 0 0 #34c75988!important}
+#phRing .ip-b small{font-size:18px}.ip-btns{padding-bottom:2vh}
+#game{padding-top:10px}.game-card{height:100%;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:16px 14px calc(18px + var(--safe-b));font-size:18px}
+.g-head{gap:10px;margin-bottom:8px}.g-icon{font-size:42px}.g-head h2{font-size:clamp(25px,7vw,34px)}.g-head p{font-size:18px}
+.game-card h3{font-size:20px;margin:14px 0 6px}.game-card .small,#setup .small{font-size:18px!important}.rules-list{list-style:none;counter-reset:rule;padding:0}.rules-list li{position:relative;counter-increment:rule;padding-left:34px;font-size:18px;line-height:1.32;margin:9px 0}.rules-list li::before{content:counter(rule);position:absolute;left:0;top:0;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:#ffd166;color:#422b00;font-size:15px;font-weight:800;box-shadow:0 2px 0 #8e6b24}.widget{padding:14px 10px;margin-top:12px}.qtext{font-size:clamp(20px,5.8vw,28px)}
+.choices{gap:9px}.choice,.chip{min-height:52px;font-size:18px;padding:12px 14px}.picker{gap:8px}.row{gap:8px}.row button{min-height:52px}
+#btnConfirm{position:sticky;bottom:calc(-18px - var(--safe-b));z-index:4;min-height:64px;margin-top:12px;padding:12px;background:linear-gradient(180deg,#e63946,#b81928);font-size:19px;box-shadow:0 -10px 22px #0f2b1e,0 5px 0 #710c16}
+.win{margin:auto;max-height:100%;overflow:auto;width:100%;padding:22px 14px}.trophy{font-size:clamp(68px,22vw,104px)}.win h2{font-size:clamp(34px,10vw,50px)}.win .row{display:grid;grid-template-columns:1fr;width:100%;margin-top:18px}.win .row button{min-height:58px;font-size:18px}
+.out-reveal{position:fixed;z-index:95;inset:0;display:grid;place-items:center;padding:calc(24px + var(--safe-t)) 20px calc(20px + var(--safe-b));background:radial-gradient(circle at center,#7a1523 0,#170c10 72%);text-align:center;animation:outIn .35s ease-out both}
+.out-content{width:min(100%,420px);display:flex;flex-direction:column;align-items:center;gap:12px}.out-mark{width:76px;height:76px;border:5px solid #fff;border-radius:50%;display:grid;place-items:center;font-size:54px;font-weight:700;color:#fff;animation:pop .45s}.out-content h2{font-size:clamp(72px,22vw,120px);line-height:.95;color:#fff;text-shadow:0 7px 0 #720916}.out-name{font-size:clamp(28px,8vw,42px);font-weight:700;overflow-wrap:anywhere}.out-content button{width:100%;min-height:64px;font-size:21px;margin-top:10px}
+@keyframes outIn{from{opacity:0;transform:scale(1.08)}to{opacity:1;transform:scale(1)}}
+body.impact{animation:impactShake .42s linear}@keyframes impactShake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.caption{bottom:calc(12px + var(--safe-b));font-size:18px;max-width:min(92vw,460px)}
+.glitch-ov{padding:calc(24px + var(--safe-t)) 20px calc(20px + var(--safe-b))}.glitch-box p{font-size:20px}.glitch-box .small{font-size:17px}.glitch-box .row button{min-height:60px;width:min(100%,320px)}
+@media(min-width:700px){body::before{content:'';position:fixed;inset:0;z-index:-1;background:radial-gradient(circle at 17% 25%,#e6394624 0 2px,transparent 3px),radial-gradient(circle at 82% 72%,#ffd16620 0 3px,transparent 4px);background-size:50px 50px,72px 72px}.top,.avatar-hud,section.wrap{box-shadow:0 20px 70px #0008}section.wrap{border-radius:0 0 20px 20px}.top{border-radius:20px 20px 0 0}}
+@media(max-width:390px){section.wrap{padding-left:10px;padding-right:10px}.names{grid-template-columns:1fr}.hero p.mute{font-size:17px}.arena{max-height:min(52vh,calc(100% - 100px))}.seat{max-width:29%;font-size:12px}.stage-msg{font-size:18px}}
+@media(orientation:landscape) and (max-height:520px) and (max-width:950px){
+ .top{height:calc(var(--safe-t) + 56px)}.top .logo-o{width:23px;height:23px}.logo h1{font-size:25px}.avatar-hud{top:calc(var(--safe-t) + 56px);height:34px}.avatar{flex-basis:26px;width:26px;height:26px;font-size:10px}
+ section.wrap{top:calc(var(--safe-t) + 90px);bottom:calc(var(--safe-b) + 5px);width:min(850px,calc(100vw - var(--safe-l) - var(--safe-r)));display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:6px}
+ #splash{grid-template-columns:1fr 1fr;grid-template-rows:auto auto 1fr auto;align-content:center;gap:4px;padding:8px 18px!important}.splash-mark{grid-column:1;grid-row:1/4;width:clamp(72px,20vh,116px);justify-self:center;align-self:center}.splash-screen .kicker{grid-column:2;grid-row:1;align-self:end}.splash-screen h2{grid-column:2;grid-row:2;font-size:clamp(38px,10vh,54px)}.splash-sub{grid-column:2;grid-row:3;align-self:start;font-size:18px}.splash-play{grid-column:1/3;grid-row:4;justify-self:center;width:70%;min-height:54px;margin-top:0;font-size:22px}
+ #stage .stage-msg{grid-column:1;grid-row:1}.arena{grid-column:1;grid-row:2;width:100%;max-height:100%;min-height:0}.stage-tools,#stage .out-list{grid-column:2;grid-row:2;align-self:end}.stage-tools{justify-content:flex-end}#stage .out-list{grid-row:3;max-height:42px}
+ #stage.calling{display:block}#stage.calling .arena{position:absolute;inset:0;grid-column:auto;grid-row:auto}
+ #setup{display:block;overflow:auto}.setup-actions{position:sticky;bottom:0}
+ #game{display:block}.game-card{height:100%}.win{display:flex;flex-direction:column;justify-content:center}
+}
+@media(prefers-reduced-motion:reduce){.screen-enter,.out-reveal,body.impact,.splash-mark,.splash-play,#btnAnswer{animation:none!important;transition:none!important}}
+</style>
 </body>
 </html>
