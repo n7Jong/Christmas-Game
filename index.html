@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Ring</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<meta name="theme-color" content="#071a12">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Design plan (Christmas): pine-green night, candy-cane red, gold. Fredoka (rounded, game-like) + Mountains of Christmas for titles. Was: late-night party game. Deep ink background, one hot accent (ring red), mint for "answer / go", amber for warnings. Display face Bricolage, body Fredoka. Dark in both schemes (it's a game played in a room, lights low). */
+:root{--bg:#071a12;--panel:#123626;--deep:#0a1f16;--line:#2f6a49;--ink:#fff8ee;--mute:#a9cdb6;--ring:#e63946;--go:#5cf08a;--warn:#ffd166;--r:18px;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(1100px 600px at 50% -10%,#7a1523 0%,transparent 60%),var(--bg);color:var(--ink);font:16px/1.5 'Fredoka',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,.display{font-family:'Fredoka',system-ui,sans-serif;line-height:1.1;margin:0}
+button{font:inherit;cursor:pointer;border:0;border-radius:999px;padding:.75em 1.4em;font-weight:700;background:var(--line);color:var(--ink);transition:transform .1s,filter .2s}
+button:hover{filter:brightness(1.15)} button:active{transform:scale(.97)} button:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.btn-main{background:var(--ring);color:#fff;font-size:1.05rem} .btn-go{background:var(--go);color:#062a1b} .ghost{background:transparent;border:1px solid var(--line);color:var(--mute)}
+.wrap{max-width:860px;margin:0 auto;padding:12px 16px 60px} .hidden{display:none!important} .mute{color:var(--mute)} .small{font-size:.86rem} .center{text-align:center}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px} .kicker{text-transform:uppercase;letter-spacing:.12em;font-size:.75rem;color:var(--ring);font-weight:700;margin:0 0 6px}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<div class="lights" id="lights" aria-hidden="true"></div>
+<div id="caption" class="caption" aria-live="polite"></div>
+
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:860px;margin:0 auto;padding:16px 16px 4px}
+.logo{display:flex;align-items:center;gap:10px}.logo h1{font-size:1.6rem;font-weight:800;letter-spacing:-.02em}
+.logo-o{width:26px;height:26px;border-radius:50%;border:5px solid var(--ring);box-shadow:0 0 18px #e6394688}
+.hud{display:flex;align-items:center;gap:10px;font-size:.85rem;color:var(--mute)}.hud b{color:var(--ink)}
+.hud button{padding:.45em .9em;font-size:.8rem}
+</style>
+<header class="top">
+  <div class="logo"><span class="logo-o"></span><h1>The Ring</h1></div>
+  <div id="hud" class="hud hidden"><span id="hudRound"></span><span id="hudLeft"></span><button id="btnQuit" class="ghost">Quit</button></div>
+</header>
+
+<style>
+.hero{padding:18px 4px 22px}.hero h2{font-size:clamp(2rem,6vw,3.2rem);font-weight:800;letter-spacing:-.03em;margin-bottom:10px}.hero p{max-width:60ch;margin:0}
+.count-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px}.count-row label{font-weight:700}
+.stepper{display:flex;align-items:center;gap:8px}.stepper button{width:44px;height:44px;padding:0;font-size:1.4rem}.stepper output{font-family:'Fredoka',system-ui,sans-serif;font-size:2rem;font-weight:800;min-width:2ch;text-align:center}
+.names{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin:12px 0 18px}
+.name-field{display:flex;align-items:center;gap:8px;background:var(--deep);border:1px solid var(--line);border-radius:12px;padding:3px 10px}
+.name-field:focus-within{border-color:var(--ring)}.name-field span{color:var(--mute);font-size:.8rem;width:1.6em}
+.name-field input{flex:1;min-width:0;background:transparent;border:0;color:var(--ink);font:inherit;padding:8px 0;outline:none}
+.setup-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.howto{margin-top:16px}.howto summary{cursor:pointer;font-weight:700}.howto ol{padding-left:1.2em}.howto li{margin:4px 0}
+.howh{font-size:1.15rem;margin:16px 0 6px}.howto h4{margin:16px 0 6px;font-size:.8rem;text-transform:uppercase;letter-spacing:.1em;color:var(--mute)}
+.gitem{background:var(--deep);border:1px solid var(--line);border-radius:12px;margin:6px 0}.gitem summary{display:flex;align-items:center;gap:12px;padding:10px 12px;cursor:pointer;list-style:none}.gitem summary::-webkit-details-marker{display:none}
+.gitem[open]{border-color:#e6394666}.gi{font-size:1.6rem;line-height:1}.gt{flex:1;min-width:0}.gt b{display:block}.gt small{color:var(--mute)}
+.badge{font-style:normal;font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:999px;background:#ffc24b22;color:var(--warn);white-space:nowrap}.badge.duel{background:#3ee6a022;color:var(--go)}
+.gitem ol{margin:0;padding:0 16px 12px 36px}.gitem li{margin:4px 0;font-size:.92rem}.gitem li b{color:var(--warn)}
+.glist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;padding:0;list-style:none}
+.glist li{background:var(--deep);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:.9rem}.glist b{display:block}
+</style>
+<section id="setup" class="wrap">
+  <div class="hero">
+    <p class="kicker">🎄 Christmas party game · 15–20 players</p>
+    <h2>Who's getting the call? 🎅</h2>
+    <p class="mute">Put this phone in the middle of the room. Everyone sits in a circle around it. When it rings, the named player must grab it and answer — and the call decides which elimination game you all play next.</p>
+  </div>
+  <div class="card">
+    <div class="count-row">
+      <label for="count">Number of players</label>
+      <div class="stepper"><button id="minus" aria-label="Fewer players">−</button><output id="count">15</output><button id="plus" aria-label="More players">+</button></div>
+    </div>
+    <p class="mute small" style="margin:0">Type names in seating order, going clockwise around the circle. Empty boxes become “Player 1”, “Player 2”…</p>
+    <div class="voice-row"><label class="tgl"><input type="checkbox" id="voiceOn" checked> <span>🔊 Announcer voice</span></label><button id="btnTestVoice" class="ghost tiny">Test sound &amp; voice</button></div>
+    <p id="voiceNote" class="mute small hidden" style="margin:0 0 6px"></p>
+    <div id="names" class="names"></div>
+    <div class="setup-actions"><button id="btnShuffle" class="ghost">Shuffle seats</button><button id="btnClear" class="ghost">Clear names</button><button id="btnStart" class="btn-main">Start the game</button></div>
+  </div>
+  <details class="card howto">
+    <summary>How to play &amp; the games</summary>
+    <h3 class="howh">How to play</h3>
+    <ol>
+      <li>Press <b>Start</b>, put the phone in the middle, and sit in a circle.</li>
+      <li>Wait. Somewhere between 5 and 10 seconds later the phone rings (an iPhone-style marimba ringtone for 5–10 seconds) and shows a player's name. If nobody answers, the announcer voice keeps calling the name.</li>
+      <li>That player answers by tapping the phone. The phone then picks a game and shows its conditions.</li>
+      <li>Play it. Tap the players who are out, then confirm. The phone goes quiet until the next ring.</li>
+      <li>Last player standing wins. With two left, it's always a head-to-head duel.</li>
+    </ol>
+    <p><b style="color:#38f9ff">📵 The Glitch:</b> while <b>7 or more players</b> are left, every call has a rare 1–2% chance of being glitched (it switches off once 6 remain). The phone still rings, but the screen flickers, the name scrambles and the ring sounds wrong. Whoever answers a glitched call is eliminated on the spot. The called player must still answer: refusing isn't allowed.</p>
+    <h3 class="howh">Games &amp; their rules</h3>
+    <div id="gameList"></div>
+  </details>
+</section>
+
+<style>
+.stage-msg{text-align:center;font-size:clamp(1.05rem,3.5vw,1.35rem);margin:6px 0 0;min-height:2.6em}.stage-msg b{color:var(--ring)}
+.arena{position:relative;width:min(100%,560px);aspect-ratio:1;margin:4px auto}
+.arena::before{content:'';position:absolute;inset:7%;border-radius:50%;border:2px dashed var(--line)}
+.seat{position:absolute;transform:translate(-50%,-50%);background:var(--panel);border:1px solid var(--line);padding:3px 9px;border-radius:999px;font-size:clamp(.6rem,1.9vw,.85rem);max-width:26%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500;transition:background .3s}
+.seat.called{background:var(--ring);border-color:var(--ring);color:#fff;box-shadow:0 0 0 5px #e6394640,0 0 28px var(--ring);z-index:2;animation:pop .5s}
+.phone{position:absolute;left:50%;top:50%;width:32%;aspect-ratio:9/16;transform:translate(-50%,-50%);border-radius:22px;background:#06130c;border:3px solid #2f6a49;padding:6px;box-shadow:0 20px 60px #0009}
+.phone::after{content:'';position:absolute;top:10px;left:50%;width:22%;height:5px;border-radius:9px;background:#2a2538;transform:translateX(-50%)}
+.screen{width:100%;height:100%;border-radius:16px;background:linear-gradient(160deg,#16402d,#0a1f16);display:grid;place-items:center;text-align:center;padding:8px;overflow:hidden}
+.idle-ring{width:40%;aspect-ratio:1;margin:0 auto 10px;border-radius:50%;border:4px solid #e6394666;animation:breathe 2.4s ease-in-out infinite}
+.screen p{margin:0;font-size:clamp(.6rem,2vw,.85rem);color:var(--mute)}
+.phone.ringing{cursor:pointer;border-color:var(--ring);animation:shake .35s infinite}
+.phone.ringing::before{content:'';position:absolute;inset:-6px;border-radius:26px;border:3px solid var(--ring);animation:ripple 1.1s infinite}
+.phone.ringing .screen{background:linear-gradient(160deg,#e63946,#7d1232)}
+.call-lbl{font-size:clamp(.55rem,1.8vw,.8rem);text-transform:uppercase;letter-spacing:.1em;opacity:.85}
+.call-name{display:block;font-family:'Fredoka',system-ui,sans-serif;font-weight:800;font-size:clamp(.9rem,4vw,1.7rem);line-height:1.1;margin:6px 0 12px;word-break:break-word}
+#btnAnswer{background:var(--go);color:#062a1b;width:62%;aspect-ratio:1;border-radius:50%;padding:0;font-size:clamp(1.1rem,5vw,2rem);box-shadow:0 0 0 0 #3ee6a0aa;animation:bob 1s infinite}
+.stage-tools{display:flex;justify-content:center;gap:8px;margin-top:6px}.stage-tools button{padding:.45em 1em;font-size:.8rem}
+.out-list{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:18px}.out-list span{font-size:.78rem;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:2px 10px;text-decoration:line-through}
+.phone.glitch{border-color:#38f9ff;animation:shake .35s infinite,glitchjump 1.3s steps(1) infinite}
+.phone.glitch::before{border-color:#38f9ff}
+.phone.glitch .screen{background:repeating-linear-gradient(0deg,#0000 0 3px,#ffffff10 3px 4px),linear-gradient(160deg,#5b0f6e,#0b2a3a);animation:hue .6s steps(3) infinite}
+.phone.glitch .call-name{text-shadow:2px 0 #ff2a6d,-2px 0 #38f9ff;animation:jitter .25s steps(2) infinite}
+.phone.glitch #btnAnswer{background:#38f9ff}
+@keyframes glitchjump{0%,100%{filter:none}40%{filter:invert(1) hue-rotate(90deg)}42%{filter:none}80%{filter:contrast(3) saturate(3)}83%{filter:none}}
+@keyframes hue{50%{filter:hue-rotate(160deg)}}
+@keyframes jitter{50%{transform:translate(2px,-1px) skewX(8deg)}}
+.glitch-ov{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:repeating-linear-gradient(0deg,#0000 0 2px,#38f9ff0d 2px 3px),#07060cf2;animation:pop .3s}
+.glitch-box{max-width:460px;text-align:center}
+.gl-title{position:relative;font-size:clamp(2.6rem,12vw,4.6rem);font-weight:800;letter-spacing:-.02em;margin:4px 0 14px;text-shadow:3px 0 #ff2a6d,-3px 0 #38f9ff;animation:jitter .2s steps(2) infinite}
+.glitch-box p{font-size:1.1rem}.glitch-box p b{color:#ff2a6d}
+@keyframes shake{0%,100%{transform:translate(-50%,-50%) rotate(0)}25%{transform:translate(-50%,-50%) rotate(-4deg)}75%{transform:translate(-50%,-50%) rotate(4deg)}}
+@keyframes ripple{from{opacity:.9;transform:scale(1)}to{opacity:0;transform:scale(1.3)}}
+@keyframes breathe{0%,100%{transform:scale(.85);opacity:.5}50%{transform:scale(1);opacity:1}}
+@keyframes bob{0%,100%{box-shadow:0 0 0 0 #3ee6a0aa}50%{box-shadow:0 0 0 12px #3ee6a000}}
+</style>
+<section id="stage" class="wrap hidden">
+  <p id="stageMsg" class="stage-msg"></p>
+  <div class="arena" id="arena">
+    <div class="phone" id="phone">
+      <div class="screen">
+        <div id="phIdle"><div class="idle-tree">🎄</div><p>Waiting for<br>a call…</p></div>
+        <div id="phRing" class="hidden">
+          <div class="ip-top"><div class="ip-av" id="callAv"></div><span class="ip-sub">The Ring</span><b id="callName" class="call-name"></b><span class="ip-mob">mobile</span></div>
+          <div class="ip-btns"><div class="ip-b"><button id="btnAnswer" class="ip-acc" aria-label="Accept the call">📞</button><small>Accept</small></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="stage-tools"><button id="btnRingNow" class="ghost">Ring now</button></div>
+  <div id="outList" class="out-list"></div>
+</section>
+
+<style>
+.slot{font-family:'Fredoka',system-ui,sans-serif;font-weight:800;font-size:clamp(1.8rem,7vw,3rem);text-align:center;padding:40px 0}
+.g-head{display:flex;align-items:center;gap:14px;margin-bottom:16px}.g-icon{font-size:3rem;line-height:1}.g-head h2{font-size:clamp(1.7rem,6vw,2.4rem);font-weight:800}.g-head p{margin:2px 0 0}
+.game-card h3{font-size:1.05rem;margin:18px 0 6px}
+.rules-list{margin:0;padding-left:1.3em}.rules-list li{margin:5px 0}.rules-list b{color:var(--warn)}
+.widget{background:var(--deep);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:16px}
+.big{font-family:'Fredoka',system-ui,sans-serif;font-weight:800;font-size:clamp(3.4rem,15vw,6rem);text-align:center;line-height:1.1;min-height:1.2em}
+.big.txt{font-size:clamp(1.5rem,7vw,2.8rem);padding:10px 0}.big small{display:block;font-size:.5em;color:var(--go)}
+.big.pop{animation:pop .35s}.big.pulse{animation:pulse .5s infinite}.big.boom{color:var(--ring);animation:pop .4s}.big.dance{animation:wiggle .5s infinite}.big.freeze{color:#8fd3ff;animation:pop .3s}.big.flip{animation:flip .3s infinite}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.bar{height:10px;background:var(--line);border-radius:9px;overflow:hidden;margin:12px 0}.bar i{display:block;height:100%;width:100%;background:var(--go)}.bar.over i{background:var(--ring)}
+.cat{font-family:'Fredoka',system-ui,sans-serif;font-weight:800;font-size:1.4rem;text-align:center;color:var(--warn)}
+.peek{filter:blur(7px);cursor:pointer;background:#173f2c;padding:4px 14px;border-radius:9px;display:inline-block;font-weight:700;user-select:none}.peek.shown{filter:none}
+.vs{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;font-family:'Fredoka',system-ui,sans-serif;font-weight:800;font-size:1.4rem}.vs em{color:var(--ring);font-style:normal}
+.pads{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.pad{min-height:190px;border-radius:16px;display:grid;place-content:center;text-align:center;background:#173f2c;user-select:none;touch-action:none;gap:6px;padding:10px;cursor:pointer;transition:background .15s}
+.pad b{font-size:1.15rem;word-break:break-word}.pad.wait{background:#5a1a28}.pad.go,.pad.win{background:var(--go);color:#062a1b}.pad.lose{background:#2b2733;opacity:.6}
+.lost{background:#3a1a24}
+.qtext{font-family:'Fredoka',system-ui,sans-serif;font-weight:700;font-size:clamp(1.2rem,4.5vw,1.6rem);text-align:center;margin:6px 0 10px}
+.choices{display:grid;gap:8px;margin:8px 0}.choice{border-radius:14px;background:#173f2c;border:1px solid var(--line);text-align:left;padding:.85em 1.1em}.choice.right{background:var(--go);color:#062a1b;opacity:1}.choice.wrongc{background:var(--ring);color:#fff;opacity:1}
+.score{font-size:1.05rem;margin:0 0 6px}.scr{letter-spacing:.2em}
+.mem{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:340px;margin:12px auto 0}.memb{aspect-ratio:1.3;border-radius:18px;font-size:2.4rem;background:color-mix(in srgb,var(--c) 22%,#0f2b1e);border:2px solid color-mix(in srgb,var(--c) 50%,transparent);padding:0}.memb.lit{background:var(--c);box-shadow:0 0 30px var(--c);transform:scale(1.05)}
+.stockings{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:380px;margin:10px auto 0}.stock{font-size:2.6rem;aspect-ratio:1;border-radius:18px;background:#173f2c;padding:0}.stock.gift{background:#3ee6a033;opacity:1}.stock.coal{background:var(--ring);opacity:1}
+button.pad{border:0;color:var(--ink);font:inherit;font-weight:500}
+.flash{position:fixed;inset:0;z-index:60;pointer-events:none;animation:flashfade 1.2s forwards}@keyframes flashfade{0%{opacity:.92}100%{opacity:0}}
+.cyl{display:flex;justify-content:center;gap:8px}.cyl span{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);background:#173f2c}.cyl span.spent{background:#2f6a49;opacity:.5}.cyl span.now{border-color:var(--warn);box-shadow:0 0 12px var(--warn)}
+.fire{background:#c1121f;color:#fff;font-size:1.6rem;padding:.7em 2.4em;letter-spacing:.1em;box-shadow:0 6px 0 #6b0a11}
+.shot{border-radius:16px;padding:16px;text-align:center;font-size:1.3rem}.shot p{font-size:1rem;margin:6px 0 0}.shot.red{background:#e00024;color:#fff}.shot.green{background:#18c77a;color:#062a1b}
+.chip.beam{background:#38f9ff;color:#062a33;border-color:#38f9ff;box-shadow:0 0 16px #38f9ff88}span.chip{border-radius:999px;display:inline-block}
+.big.ufo{animation:hover 1.6s ease-in-out infinite}@keyframes hover{50%{transform:translateY(-10px)}}
+.story{background:#173f2c;border:1px solid var(--line);border-radius:14px;padding:6px 18px;font-size:1.1rem;line-height:1.6;margin-top:8px}.story b{color:var(--warn)}
+.tiny{padding:.25em .8em;font-size:.75rem;margin-left:4px}
+.case{background:#f5ecd7;color:#2b2218;border-radius:14px;padding:6px 18px;font-size:1.05rem;line-height:1.55;font-family:Georgia,serif}.case-h{font-family:'Fredoka',system-ui,sans-serif;font-weight:800;text-align:center;letter-spacing:.05em;border-bottom:2px solid #2b221833;padding-bottom:8px}.case b{color:#7a1020}
+.verdict{border-radius:16px;padding:18px;text-align:center}.verdict b{font-family:'Fredoka',system-ui,sans-serif;font-size:2.4rem;display:block}.verdict.red{background:#e00024;color:#fff}.verdict.green{background:#18c77a;color:#062a1b}
+.big.safe{color:var(--go)}.choice.picked{background:#2f6a49;opacity:1;outline:2px solid var(--warn)}
+.reslist{display:grid;gap:6px;margin-top:12px}.reslist div{border-radius:10px;padding:8px 12px;background:#173f2c}.reslist .bad{border-left:4px solid var(--ring)}.reslist .good{border-left:4px solid var(--go)}.reslist small{display:block;color:var(--mute)}
+.gifts{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin-top:10px}.gifts .stock{font-size:2rem}.stock.santa{background:var(--warn);opacity:1}
+.picker{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+.chip{padding:.5em 1em;font-weight:500;background:#173f2c;border:1px solid var(--line)}.chip.sel{background:var(--ring);border-color:var(--ring);color:#fff;text-decoration:line-through}
+.warn{color:var(--warn)}.wide{width:100%}
+@keyframes pulse{50%{transform:scale(1.15)}}@keyframes wiggle{25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}@keyframes flip{50%{transform:scaleX(.1)}}
+</style>
+<section id="game" class="wrap hidden">
+  <div class="card game-card">
+    <p class="kicker" id="gKick"></p>
+    <div id="slot" class="slot"></div>
+    <div id="gBody" class="hidden">
+      <div class="g-head"><span id="gIcon" class="g-icon"></span><div><h2 id="gName"></h2><p id="gTag" class="mute"></p></div></div>
+      <h3>Conditions</h3>
+      <ol id="gRules" class="rules-list"></ol>
+      <div id="gWidget" class="widget"></div>
+      <h3>Who's out?</h3>
+      <p class="mute small" style="margin:0">Tap every player who is eliminated, then confirm. <button id="pickAll" class="ghost tiny">Select all</button> <button id="pickNone" class="ghost tiny">Clear</button></p>
+      <div id="picker" class="picker"></div>
+      <p id="pickWarn" class="warn small hidden">At least one player has to stay in — play it again instead.</p>
+      <button id="btnConfirm" class="btn-main wide"></button>
+    </div>
+  </div>
+</section>
+
+<style>
+.win{text-align:center;padding:40px 20px}.trophy{font-size:5rem;animation:pop .6s}.win h2{font-size:clamp(2.4rem,9vw,4rem);font-weight:800;margin:6px 0 10px;color:var(--warn)}
+</style>
+<section id="win" class="wrap hidden">
+  <div class="card win">
+    <div class="trophy">🏆</div>
+    <p class="kicker">Last one standing</p>
+    <h2 id="winName"></h2>
+    <p id="winStats" class="mute"></p>
+    <div class="row"><button id="btnAgain" class="btn-main">Play again, same players</button><button id="btnNew" class="ghost">New players</button></div>
+  </div>
+</section>
+
+<style id="xmas">
+body{font-family:'Fredoka',system-ui,sans-serif;background:radial-gradient(900px 520px at 8% -6%,#7a1523b0,transparent 62%),radial-gradient(900px 520px at 100% 0,#ffd16622,transparent 60%),linear-gradient(180deg,#0c2a1e 0%,#071a12 55%,#041009 100%);background-attachment:fixed;overflow-x:hidden}
+body::after{content:'';position:fixed;left:-10%;right:-10%;bottom:-70px;height:140px;border-radius:50%;background:radial-gradient(closest-side,#eaf4ffcc,#eaf4ff33 70%,transparent);pointer-events:none;z-index:0}
+.wrap,.top{position:relative;z-index:1}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
+.lights{position:fixed;top:0;left:0;right:0;height:34px;z-index:45;pointer-events:none;display:flex;justify-content:space-around;overflow:hidden}
+.lights::before{content:'';position:absolute;left:0;right:0;top:3px;height:3px;background:#000a;border-radius:3px}
+.lights i{display:block;width:12px;height:17px;margin-top:5px;border-radius:50% 50% 55% 55%;background:var(--c);box-shadow:0 0 14px 4px var(--c);animation:twinkle 1.7s ease-in-out infinite;animation-delay:var(--d)}
+@keyframes twinkle{0%,100%{opacity:1}50%{opacity:.35;transform:scale(.88)}}
+.top{padding-top:42px}
+.logo h1{font-family:'Mountains of Christmas',cursive;font-size:2.3rem;font-weight:700;color:#ffd166;letter-spacing:0;text-shadow:0 2px 0 #7a1523,0 0 20px #ffd16666}
+.logo-o{width:30px;height:30px;border:6px solid #1fa65a;box-shadow:0 0 0 2px #0b5a2f,inset 0 0 0 2px #0b5a2f;position:relative;background:transparent}
+.logo-o::after{content:'';position:absolute;left:50%;bottom:-8px;width:12px;height:12px;border-radius:50%;background:#e63946;border:2px solid #ffd166;transform:translateX(-50%)}
+button{font-family:'Fredoka',system-ui,sans-serif;font-weight:600;box-shadow:0 4px 0 #0007;transition:transform .08s,box-shadow .08s,filter .2s;border:2px solid #ffffff1f}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #0007}
+button:disabled{box-shadow:0 2px 0 #0005}
+.btn-main{background:repeating-linear-gradient(135deg,#e63946 0 14px,#c1121f 14px 28px);color:#fff;text-shadow:0 1px 0 #7a1523;border-color:#ffd16688}
+.btn-go{background:linear-gradient(180deg,#7bf7a0,#2fcf68);color:#04301a;border-color:#ffffff55}
+.ghost{background:#ffffff0d;border:2px solid #ffd16655;color:#ffe9b0;box-shadow:0 3px 0 #0006}
+.card{background:linear-gradient(180deg,#154029f0,#0f2b1ef0);border:2px solid #ffd16644;box-shadow:0 14px 36px #0009,inset 0 1px 0 #ffffff22;backdrop-filter:blur(4px)}
+.kicker{color:#ffd166;letter-spacing:.14em}
+.hero h2{font-family:'Mountains of Christmas',cursive;font-size:clamp(2.6rem,10vw,4.6rem);font-weight:700;line-height:1;color:#fff8ee;text-shadow:0 3px 0 #b3001b,0 0 28px #ffd16655}
+.hero p.mute{font-size:1.05rem}
+#btnStart{font-size:1.25rem;padding:.85em 2em}
+.stepper output{color:#ffd166}.count-row label{font-size:1.1rem}
+.name-field{background:#0a1f16;border:2px solid #2f6a4966}.name-field:focus-within{border-color:#ffd166;box-shadow:0 0 0 3px #ffd16633}
+.voice-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#0a1f16;border:2px dashed #ffd16644;border-radius:14px;padding:8px 12px;margin:10px 0}
+.tgl{display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}.tgl input{width:20px;height:20px;accent-color:#e63946}
+.tiny{margin-left:0}
+.stage-msg{font-size:clamp(1.15rem,4.2vw,1.55rem);font-weight:600;text-shadow:0 2px 0 #0008}
+.arena::before{border:3px dotted #ffd16688;inset:6%;animation:spinring 90s linear infinite}
+@keyframes spinring{to{transform:rotate(360deg)}}
+.seat{background:radial-gradient(circle at 30% 28%,#ff9aa4,#c1121f 70%);border:2px solid #ffd166;color:#fff;font-weight:600;box-shadow:0 4px 10px #000a,inset 0 -3px 6px #0004;padding:3px 11px}
+.seat:nth-child(3n+2){background:radial-gradient(circle at 30% 28%,#a8f7c0,#178a45 70%)}
+.seat:nth-child(3n+3){background:radial-gradient(circle at 30% 28%,#fff0b8,#d19a1a 70%);color:#3b2a00}
+.seat.called{background:#fff;color:#c1121f;border-color:#ffd166;box-shadow:0 0 0 6px #e6394655,0 0 34px #ffd166}
+.phone{border:3px solid #ffd166;background:#06130c;box-shadow:0 0 0 4px #7a1523,0 22px 60px #000b}
+.screen{background:linear-gradient(160deg,#16402d,#0a1f16)}
+.idle-tree{font-size:clamp(1.6rem,7vw,3rem);animation:breathe 2.4s ease-in-out infinite;line-height:1;margin-bottom:6px}
+.phone.ringing .screen{background:linear-gradient(160deg,#e63946,#7a1523)}
+.phone.glitch .screen{background:repeating-linear-gradient(0deg,#0000 0 3px,#ffffff10 3px 4px),linear-gradient(160deg,#5b0f6e,#0b2a3a)}
+.out-list span{border-color:#ffd16633}
+.slot{font-family:'Mountains of Christmas',cursive;font-size:clamp(2.2rem,9vw,3.6rem);color:#ffd166;text-shadow:0 3px 0 #7a1523}
+.g-head h2{font-family:'Mountains of Christmas',cursive;font-size:clamp(1.9rem,7vw,2.8rem);color:#fff8ee}
+.widget{background:#0a1f16;border:2px dashed #ffd16644}
+.gitem{background:#0a1f16;border:2px solid #2f6a4966}.gitem[open]{border-color:#ffd16699}
+.choice,.chip{border:2px solid #ffffff1a}
+.chip.sel{background:#e63946;border-color:#ffd166}
+.win h2{font-family:'Mountains of Christmas',cursive;font-size:clamp(2.6rem,10vw,4.6rem);color:#ffd166;text-shadow:0 3px 0 #7a1523}
+.stage-msg b{color:#ffd166}
+.caption{position:fixed;left:50%;bottom:16px;transform:translate(-50%,20px);max-width:92%;background:#fff8ee;color:#7a1523;padding:9px 18px;border-radius:999px;font-weight:600;font-size:.95rem;z-index:70;box-shadow:0 8px 24px #000a;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;text-align:center}
+.caption.on{opacity:1;transform:translate(-50%,0)}
+.glitch-ov{z-index:80}
+@media (max-width:520px){.wrap{padding:8px 12px 50px}.hero{padding:10px 2px 16px}.logo h1{font-size:1.9rem}.card{padding:16px}}
+</style>
+<style id="iphone">
+.phone{transition:width .35s cubic-bezier(.2,.9,.3,1.2)}
+.screen{container-type:size;padding:0}
+.phone.ringing .screen{background:radial-gradient(120% 60% at 15% 8%,#e6394688,transparent 62%),radial-gradient(110% 60% at 95% 95%,#1fa65a77,transparent 62%),linear-gradient(180deg,#26262e,#0b0b10)}
+#phRing{width:100%;height:100%;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:12cqw 6cqw 9cqw;color:#fff}
+.ip-top{display:flex;flex-direction:column;align-items:center;gap:1.5cqw;text-align:center;width:100%}
+.ip-av{width:22cqw;height:22cqw;border-radius:50%;background:linear-gradient(180deg,#a5a5b0,#6d6d78);display:grid;place-items:center;font-size:9cqw;font-weight:600;color:#fff;margin-bottom:3cqw}
+.ip-sub{font-size:4.8cqw;opacity:.65}
+#phRing .call-name{font-size:10.5cqw;font-weight:500;line-height:1.1;margin:0;word-break:break-word;color:#fff}
+.ip-mob{font-size:5.2cqw;opacity:.7}
+.ip-btns{display:flex;justify-content:center;width:100%}
+#stage.calling .seat,#stage.calling .stage-msg,#stage.calling .stage-tools,#stage.calling .out-list{display:none}
+#stage.calling .arena::before{display:none}
+#stage.calling .arena{margin-top:8px}
+.phone.ringing{width:min(60%,300px)}
+.ip-b{display:flex;flex-direction:column;align-items:center;gap:2cqw}.ip-b small{font-size:4.4cqw;color:#fff}
+#phRing .ip-dec,#phRing .ip-acc{width:21cqw;height:21cqw;aspect-ratio:auto;border-radius:50%;padding:0;font-size:9cqw;line-height:1;box-shadow:none;border:0;color:#fff;display:grid;place-items:center}
+#phRing .ip-dec{background:#ff3b30}
+#phRing .ip-acc{background:#34c759;animation:ipPulse 1.1s ease-in-out infinite}
+.phone.glitch #phRing .ip-acc{background:#38f9ff;color:#06222a}
+@keyframes ipPulse{0%,100%{box-shadow:0 0 0 0 #34c75988}50%{box-shadow:0 0 0 3.5cqw #34c75900}}
+</style>
+<div id="glitchOv" class="glitch-ov hidden" role="dialog" aria-live="assertive">
+  <div class="glitch-box">
+    <p class="kicker" style="color:#38f9ff">Signal lost</p>
+    <h2 class="gl-title">THE GLITCH</h2>
+    <p id="glMsg"></p>
+    <p class="mute small">There was no game this time. Glitched calls are rare, so you can't see them coming.</p>
+    <div class="row"><button id="btnGlCont" class="btn-main">Continue</button></div>
+  </div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const b=n=>`<b>${esc(n)}</b>`;
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+
+/* ---------- timers ---------- */
+function scope(){const l=[];return{later(f,ms){const id=setTimeout(f,ms);l.push(()=>clearTimeout(id))},every(f,ms){const id=setInterval(f,ms);l.push(()=>clearInterval(id))},clear(){l.splice(0).forEach(f=>f())}}}
+const main=scope(), wscope=scope();
+
+/* ---------- sound (synthesised, no files) ---------- */
+let ac=null;
+function A(){try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}return ac}
+function tone(f,d,type='sine',v=.15,w=0){const a=A();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+w;o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.setValueAtTime(v,t+Math.max(.02,d-.04));g.gain.linearRampToValueAtTime(0,t+d);o.connect(g);g.connect(dest||a.destination);o.start(t);o.stop(t+d+.05)}
+const sfx={
+  ringBurst(w=0){for(let i=0;i<20;i++)tone(i%2?1320:1650,.05,'triangle',.2,w+i*.05)},
+  tick(){tone(1800,.03,'square',.06)},
+  beep(f=880,d=.15){tone(f,d,'sine',.22)},
+  go(){tone(660,.12,'square',.14);tone(990,.25,'square',.14,.12)},
+  buzz(){tone(140,.45,'sawtooth',.22)},
+  elim(){tone(420,.15,'square',.12);tone(260,.3,'square',.12,.15)},
+  win(){[523,659,784,1046].forEach((f,i)=>tone(f,.25,'triangle',.22,i*.15))},
+  glitchBurst(w=0){for(let i=0;i<20;i++)tone(i%2?1320+Math.random()*900:400+Math.random()*1600,.05,Math.random()<.5?'square':'sawtooth',.16,w+i*.05+(Math.random()<.2?.03:0))},
+  static(d=1.4){const a=A();if(!a)return;const len=Math.floor(a.sampleRate*d),buf=a.createBuffer(1,len,a.sampleRate),x=buf.getChannelData(0);for(let i=0;i<len;i++)x[i]=(Math.random()*2-1)*(Math.floor(i/1800)%3?1:.15);const s=a.createBufferSource();s.buffer=buf;const g=a.createGain();g.gain.value=.35;s.connect(g);g.connect(a.destination);s.start();const o=a.createOscillator(),g2=a.createGain(),t=a.currentTime;o.type='square';o.frequency.setValueAtTime(900,t);o.frequency.exponentialRampToValueAtTime(50,t+d);g2.gain.setValueAtTime(.12,t);g2.gain.linearRampToValueAtTime(0,t+d);o.connect(g2);g2.connect(a.destination);o.start();o.stop(t+d)},
+  boom(){const a=A();if(!a)return;const len=a.sampleRate,buf=a.createBuffer(1,len,a.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2);const s=a.createBufferSource();s.buffer=buf;const g=a.createGain();g.gain.value=.5;s.connect(g);g.connect(a.destination);s.start();const o=a.createOscillator(),g2=a.createGain(),t=a.currentTime;o.type='sawtooth';o.frequency.setValueAtTime(160,t);o.frequency.exponentialRampToValueAtTime(30,t+.9);g2.gain.setValueAtTime(.3,t);g2.gain.linearRampToValueAtTime(0,t+.9);o.connect(g2);g2.connect(a.destination);o.start();o.stop(t+1)}
+};
+let musicId=null;
+function startMusic(){stopMusic();const n=[262,330,392,523,392,330,294,349,440,587,440,349];let i=0;musicId=setInterval(()=>{const f=n[i++%n.length];tone(f,.16,'square',.07);if(i%2)tone(f/2,.16,'triangle',.12);if(i%4===0)tone(60,.1,'sine',.4)},170)}
+function stopMusic(){if(musicId){clearInterval(musicId);musicId=null}}
+/* ---- mobile-safe voice: unlocked by the first tap, voice picked explicitly, caption fallback ---- */
+let voiceOn=store.get('ring-voice')!==false,voices=[],spk=[],speechReady=false,capT=0,ka=null;
+function loadVoices(){try{voices=speechSynthesis.getVoices()||[]}catch(e){}}
+try{loadVoices();speechSynthesis.addEventListener&&speechSynthesis.addEventListener('voiceschanged',loadVoices)}catch(e){}
+function bestVoice(){const en=voices.filter(v=>/^en/i.test(v.lang));return en.find(v=>/Samantha|Google US English|Google UK English Female|Karen|Moira|Zira|Aria|Jenny|Daniel/i.test(v.name))||en.find(v=>v.default)||en[0]||null}
+function unlockSpeech(){if(speechReady)return;speechReady=true;try{const u=new SpeechSynthesisUtterance('ok');u.volume=.01;u.rate=2;speechSynthesis.speak(u)}catch(e){}}
+function keepAlive(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ if(ka)return;try{ka=new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAIARKwAABCxAgAEABAAZGF0YQQAAAAAAAAA');ka.loop=true;ka.volume=.01;const p=ka.play();p&&p.catch&&p.catch(()=>{ka=null})}catch(e){ka=null}}
+function unlockAll(){A();unlockSpeech();keepAlive()}
+['pointerdown','touchend','click'].forEach(ev=>document.addEventListener(ev,unlockAll,{passive:true}));
+function caption(t,ic='🔊 '){const c=document.getElementById('caption');if(!c)return;c.textContent=ic+String(t).replace(/<[^>]+>/g,'');c.classList.add('on');clearTimeout(capT);capT=setTimeout(()=>c.classList.remove('on'),3600)}
+function speak(t,h){caption(t);if(!voiceOn&&!(h&&h.force))return;try{const S=speechSynthesis;S.cancel();setTimeout(()=>{try{const u=new SpeechSynthesisUtterance(t),v=bestVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';u.rate=1;u.pitch=1.05;u.volume=1;spk.push(u);
+ u.onstart=()=>{h&&h.start&&h.start(v)};u.onerror=e=>{const i=spk.indexOf(u);if(i>=0)spk.splice(i,1);h&&h.err&&h.err((e&&e.error)||'error')};u.onend=()=>{const i=spk.indexOf(u);if(i>=0)spk.splice(i,1)};S.resume();S.speak(u)}catch(e){h&&h.err&&h.err(String(e))}},120)}catch(e){h&&h.err&&h.err(String(e))}}
+
+/* ---- jingle-bell ringtone, 5–10 s, cancellable ---- */
+let dest=null,ringBus=null;
+const JB=[[330,1],[330,1],[330,2],[330,1],[330,1],[330,2],[330,1],[392,1],[262,1.5],[294,.5],[330,4],[349,1],[349,1],[349,1.5],[349,.5],[349,1],[330,1],[330,1],[330,.5],[330,.5],[330,1],[294,1],[294,1],[330,1],[294,2],[392,2]];
+function bell(f,t,len,v=.24){const a=A();if(!a)return;[[1,1],[2,.35],[3.01,.18]].forEach(([m,k])=>{const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f*m;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v*k,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g);g.connect(dest||a.destination);o.start(t);o.stop(t+len+.05)})}
+/* marimba-style ringtone (original pattern, in the spirit of a phone's classic marimba) */
+const MAR=[740,988,1175,988,880,1175,1319,1175,988,1319,1480,1319,1175,1480,1760,1480];
+function marimba(f,t,v){const a=A();if(!a)return;[[1,1,.42],[4,.22,.12],[10,.05,.05]].forEach(([m,k,len])=>{const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f*m;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v*k,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g);g.connect(dest||a.destination);o.start(t);o.stop(t+len+.05)})}
+function stopRing(){if(!ringBus)return;const rb=ringBus;ringBus=null;try{rb.gain.cancelScheduledValues(0);rb.gain.setTargetAtTime(0,ac.currentTime,.03)}catch(e){}setTimeout(()=>{try{rb.disconnect()}catch(e){}},500)}
+function startRing(D,glitch){const a=A();if(!a)return;stopRing();ringBus=a.createGain();ringBus.connect(a.destination);dest=ringBus;const t0=a.currentTime+.05,beat=.24;
+ try{if(glitch){for(let t=0;t<D;t+=.09){if(Math.random()<.25)continue;tone(Math.random()<.5?300+Math.random()*1800:1200+Math.random()*900,.07,Math.random()<.5?'square':'sawtooth',.12,t+.05)}}
+ else{let t=0;while(t<D){for(let i=0;i<MAR.length;i++){if(t>=D)break;marimba(MAR[i],t0+t,i%4?.2:.3);t+=.11}t+=.95}}
+ ringBus.gain.setValueAtTime(1,t0+Math.max(0,D-.35));ringBus.gain.linearRampToValueAtTime(0,t0+D)}catch(e){}
+ dest=null}
+const vibPat=D=>{const p=[];let t=0;while(t<D*1000){p.push(550,200);t+=750}return p};
+function endWidget(){wscope.clear();stopMusic();try{speechSynthesis.cancel()}catch(e){}}
+
+/* ---------- shared widget helpers ---------- */
+function countdown(el,steps,ms,done){let i=0;const s=()=>{if(i<steps.length){el.textContent=steps[i];el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');sfx.beep(i===steps.length-1?990:660,.12);i++;wscope.later(s,ms)}else done()};s()}
+
+function turns(w,ctx,o){
+  let order=ctx.order.slice(),idx=0,fails=0,running=false,begun=false,timedOut=false,tEnd=0;
+  w.innerHTML=`${o.head||''}<p class="mute small center" style="margin:10px 0 0">Now answering</p><div class="big txt" data-k="name">${esc(order[0])}</div><div class="bar"><i></i></div><div class="center" data-k="extra"></div><p class="center small mute" data-k="info">Out this round: 0 / ${ctx.target}</p><div class="row"><button class="btn-go" data-k="start">Start</button><button class="hidden" data-k="ok">✓ Good</button><button class="hidden lost" data-k="bad">✗ Out</button></div>`;
+  const q=k=>w.querySelector(`[data-k="${k}"]`),name=q('name'),bar=w.querySelector('.bar'),fill=bar.firstChild,extra=q('extra'),info=q('info'),start=q('start'),ok=q('ok'),bad=q('bad');
+  extra.onclick=e=>{const p=e.target.closest('.peek');if(p)p.classList.toggle('shown')};
+  const showTurn=()=>{name.textContent=order[idx];extra.innerHTML=o.extra?o.extra():'';tEnd=Date.now()+o.per*1000;timedOut=false;bar.classList.remove('over')};
+  const next=()=>{idx=(idx+1)%order.length;showTurn()};
+  const btns=on=>{ok.classList.toggle('hidden',!on);bad.classList.toggle('hidden',!on);start.classList.toggle('hidden',on)};
+  wscope.every(()=>{if(!running)return;const left=tEnd-Date.now();fill.style.width=Math.max(0,left/(o.per*1000)*100)+'%';if(left<=0&&!timedOut){timedOut=true;bar.classList.add('over');sfx.buzz()}},50);
+  start.onclick=()=>{o.onStart&&o.onStart();running=true;btns(true);sfx.go();if(!begun){begun=true;idx=0;showTurn()}else next()};
+  ok.onclick=()=>{o.onOk&&o.onOk();sfx.beep(990,.06);next()};
+  bad.onclick=()=>{ctx.mark(order[idx],true);fails++;sfx.elim();order.splice(idx,1);idx--;o.onBad&&o.onBad();info.textContent=`Out this round: ${fails} / ${ctx.target}`;
+    if(fails>=ctx.target||order.length<=1){running=false;btns(false);start.textContent='Keep going';name.textContent='Round over!';extra.innerHTML='';fill.style.width='0%';return}
+    next()};
+}
+
+/* ---------- the games ---------- */
+const CMDS=['touch your nose','raise both hands','clap twice','stand on one leg','touch your head','turn around','sit down','jump once','touch your ears','wave','cross your arms','touch your knees','point at the phone','stomp your feet','put your hands on your hips','close your eyes','touch your shoulders','spin your arms'];
+const CATS=['Fruits','Animals','Countries','Car brands','Things in a kitchen','Sports','Colors','Jobs','Things that are cold','Body parts','Vegetables','Cities','Things at the beach','Musical instruments','Desserts','Things with wheels','Clothing','Drinks','School subjects','Superpowers','Things in a bathroom','Fast-food chains','Insects','Flowers','Languages','Things that fly','Breakfast foods','Famous landmarks','Things in a classroom','Pizza toppings'];
+const buzzWord=n=>(n%7===0||String(n).includes('7'))?'BUZZ':String(n);
+const upper=s=>s[0].toUpperCase()+s.slice(1);
+const outLine=t=>t?`Keep playing until <b>${t} player${t>1?'s are':' is'} out</b>.`:'Keep playing until <b>1–3 players are out</b> (3 with 12+ players left, 2 with 7–11, 1 with fewer).';
+const duelIntro=c=>c.generic?'The player who answered the call faces an opponent picked at random by the phone.':`The phone picked ${b(c.opponent)} to face ${b(c.caller)}.`;
+const padsHTML=(names,sub)=>`<div class="pads">${names.map(n=>`<div class="pad"><b>${esc(n)}</b><span>${sub}</span></div>`).join('')}</div>`;
+const padSet=(p,cls,txt)=>{p.className='pad '+cls;p.querySelector('span').textContent=txt};
+const vsHTML=c=>`<div class="vs"><span>${esc(c.caller)}</span><em>vs</em><span>${esc(c.opponent)}</span></div>`;
+const optsOf=it=>shuffle(it.a.map((t,i)=>({t,ok:i===0})));
+
+/* Question bank: the first answer is the correct one (choices are shuffled on screen). x = Christmas question. */
+const Q=[
+ {q:'What is the largest planet in our solar system?',a:['Jupiter','Saturn','Neptune']},
+ {q:'How many continents are there?',a:['7','6','5']},
+ {q:'Which gas do plants take in from the air?',a:['Carbon dioxide','Oxygen','Nitrogen']},
+ {q:'Which is the largest ocean on Earth?',a:['Pacific','Atlantic','Indian']},
+ {q:'How many legs does a spider have?',a:['8','6','10']},
+ {q:'What is the capital of Japan?',a:['Tokyo','Kyoto','Osaka']},
+ {q:'Which planet is known as the Red Planet?',a:['Mars','Venus','Mercury']},
+ {q:'H₂O is the chemical formula for…',a:['Water','Salt','Hydrogen gas']},
+ {q:'How many days are in a leap year?',a:['366','365','364']},
+ {q:'What is the largest mammal in the world?',a:['Blue whale','African elephant','Giraffe']},
+ {q:'Who painted the Mona Lisa?',a:['Leonardo da Vinci','Michelangelo','Vincent van Gogh']},
+ {q:'What is the hardest natural substance?',a:['Diamond','Gold','Iron']},
+ {q:'At sea level, water boils at…',a:['100 °C','90 °C','120 °C']},
+ {q:'What is the capital of Australia?',a:['Canberra','Sydney','Melbourne']},
+ {q:'How many sides does a hexagon have?',a:['6','5','8']},
+ {q:'What is the fastest land animal?',a:['Cheetah','Lion','Horse']},
+ {q:'What is the smallest prime number?',a:['2','1','3']},
+ {q:'In which country are the Pyramids of Giza?',a:['Egypt','Mexico','Peru']},
+ {q:'Blue + yellow paint makes…',a:['Green','Purple','Orange']},
+ {q:'Which bird is a common symbol of peace?',a:['Dove','Eagle','Owl']},
+ {q:'Water freezes at what temperature in Fahrenheit?',a:['32 °F','0 °F','100 °F']},
+ {q:'Which instrument usually has 88 keys?',a:['Piano','Guitar','Violin']},
+ {q:'Which planet is most famous for its rings?',a:['Saturn','Jupiter','Mars']},
+ {q:'What is 9 × 8?',a:['72','64','81']},
+ {q:'What is 15 + 27?',a:['42','41','43']},
+ {q:'Who wrote “Romeo and Juliet”?',a:['William Shakespeare','Charles Dickens','Jane Austen']},
+ {q:'What is the chemical symbol for gold?',a:['Au','Ag','Gd']},
+ {q:'Which organ pumps blood around the body?',a:['Heart','Liver','Lungs']},
+ {q:'How many players per team are on the field in soccer?',a:['11','10','9']},
+ {q:'What is the longest river in Africa?',a:['Nile','Congo','Niger']},
+ {q:'How many hours are in 3 days?',a:['72','48','96']},
+ {q:'Which is the closest star to Earth?',a:['The Sun','Sirius','Polaris']},
+ {q:'Which country is home to the kangaroo?',a:['Australia','South Africa','Brazil']},
+ {q:'What do bees make?',a:['Honey','Milk','Silk']},
+ {q:'How many colors are in a rainbow?',a:['7','6','8']},
+ {q:'In “A Christmas Carol”, what is Scrooge’s first name?',a:['Ebenezer','Jacob','Bob'],x:1},
+ {q:'Which reindeer has a red nose?',a:['Rudolph','Dasher','Comet'],x:1},
+ {q:'Who wrote “A Christmas Carol”?',a:['Charles Dickens','Mark Twain','Dr. Seuss'],x:1},
+ {q:'On what date is Christmas Day?',a:['December 25','December 24','January 1'],x:1},
+ {q:'In “The Twelve Days of Christmas”, how many gifts are given in total?',a:['364','78','144'],x:1},
+ {q:'What is Frosty made of?',a:['Snow','Ice cream','Cotton'],x:1},
+ {q:'Where is Santa’s workshop said to be?',a:['North Pole','South Pole','Iceland'],x:1},
+ {q:'What do children traditionally leave out for Santa?',a:['Milk and cookies','Tea and cake','Juice and chips'],x:1},
+ {q:'Which country started the Christmas tree tradition?',a:['Germany','USA','England'],x:1},
+ {q:'What is the star-shaped Filipino Christmas lantern called?',a:['Parol','Belen','Bibingka'],x:1},
+ {q:'Simbang Gabi is a series of how many dawn Masses?',a:['9','7','12'],x:1},
+ {q:'“Feliz Navidad” means Merry Christmas in which language?',a:['Spanish','Italian','French'],x:1},
+ {q:'Which Christmas plant has bright red leaves?',a:['Poinsettia','Ivy','Lavender'],x:1},
+ {q:'What color is Santa’s suit traditionally?',a:['Red','Green','Blue'],x:1},
+ {q:'What does the Grinch steal?',a:['Christmas','Easter eggs','Halloween candy'],x:1},
+ {q:'Which drink is made with eggs, milk and sugar at Christmas?',a:['Eggnog','Mulled wine','Hot cider'],x:1},
+ {q:'Who helps Santa make toys?',a:['Elves','Gnomes','Fairies'],x:1},
+ {q:'What do you traditionally do under the mistletoe?',a:['Kiss','Sing','Dance'],x:1},
+ {q:'What shape is a classic candy cane?',a:['A hook (letter J)','A star','A circle'],x:1},
+ {q:'Which of these is one of Santa’s reindeer?',a:['Blitzen','Sparky','Thunder'],x:1},
+ {q:'Which cookie is shaped like a little man for Christmas?',a:['Gingerbread','Oatmeal','Shortbread'],x:1}
+];
+const XQ=Q.filter(q=>q.x);
+const XWORDS=['SNOWMAN','REINDEER','MISTLETOE','ORNAMENT','GINGERBREAD','SLEIGH','STOCKING','CHIMNEY','PRESENT','SNOWFLAKE','TINSEL','WREATH','CAROL','JINGLE','HOLLY','NUTCRACKER','CHRISTMAS','FIREPLACE','EGGNOG','ANGEL','CANDLE','LANTERN','PAROL','NOEL'];
+const SONGS=['Jingle Bells','Silent Night','Deck the Halls','We Wish You a Merry Christmas','O Christmas Tree','Joy to the World','Hark! The Herald Angels Sing','The First Noel','Away in a Manger','God Rest Ye Merry Gentlemen','O Come, All Ye Faithful','Up on the Housetop','We Three Kings','Jingle Bell Rock','Rudolph the Red-Nosed Reindeer','Frosty the Snowman','Feliz Navidad','Last Christmas','All I Want for Christmas Is You','Santa Claus Is Coming to Town'];
+const CHARADES=['Santa stuck in a chimney','Building a snowman','Wrapping a present','Decorating the Christmas tree','Ice skating','Rudolph with a cold','An elf making toys','Opening a present you hate','A snowball fight','Eating too much at Noche Buena','Hanging stockings','Singing carols door to door','Sledding down a hill','Baking cookies','Reindeer landing on a roof','The Grinch stealing presents','Shoveling snow','Hanging up a parol','Untangling Christmas lights','A toy soldier marching'];
+const DECOYS=['🎄','⛄','🎁','🔔','🍪','⭐','🧦','🕯️','🎅','❄️','🍬'];
+const scrambleWord=w=>{let s;do{s=shuffle(w.split('')).join('')}while(s===w);return s};
+
+/* secret-prompt race used by Carol Hum-Off and Christmas Charades */
+function secretRace(w,c,o){const names=[c.caller,c.opponent];let times=[null,null],turn=0,state='idle',t0=0,item='';
+ w.innerHTML=`<p class="center score" data-k="s"></p><div class="big txt" data-k="d">🤫</div><p class="center" data-k="m"></p><div class="row" data-k="r"></div>`;
+ const q=k=>w.querySelector(`[data-k="${k}"]`),s=q('s'),d=q('d'),m=q('m'),r=q('r');
+ const S=()=>s.innerHTML=names.map((n,i)=>`${b(n)}: ${times[i]==null?'—':times[i].toFixed(1)+'s'}`).join(' &nbsp;·&nbsp; ');
+ function setup(){state='secret';item=pick(o.items);d.textContent='🤫';m.innerHTML=`${b(names[turn])}, take the phone and look privately. Everyone else: eyes off the screen!`;
+  r.innerHTML='<button class="btn-go">Show my secret</button>';r.firstChild.onclick=()=>{d.textContent=item;m.innerHTML=`Memorise it, hide the screen, then start ${o.verb}.`;r.innerHTML='<button class="btn-main">Hide &amp; start the clock</button>';r.firstChild.onclick=run}}
+ function run(){state='run';t0=Date.now();m.innerHTML=`${b(names[turn])} is ${o.verb}! Everyone else: shout your guesses.`;r.innerHTML='<button class="btn-go">Guessed it!</button><button class="ghost">Give up</button>';sfx.go();
+  r.children[0].onclick=()=>stop(false);r.children[1].onclick=()=>stop(true);
+  const tick=()=>{if(state!=='run')return;const sec=(Date.now()-t0)/1000;if(sec>=o.limit){stop(true);return}d.textContent=sec.toFixed(1)+'s';wscope.later(tick,100)};tick()}
+ function stop(fail){if(state!=='run')return;state='stopped';times[turn]=fail?o.limit:(Date.now()-t0)/1000;S();d.textContent=fail?'⏰':'✅';m.innerHTML=`It was: <b>${esc(item)}</b>`;sfx.beep(fail?300:990,.2);
+  if(turn===0){turn=1;r.innerHTML=`<button class="btn-go">Next: ${esc(names[1])}</button>`;r.firstChild.onclick=setup}else result()}
+ function result(){const [a,z]=times;if(Math.abs(a-z)<0.05)m.innerHTML+='<br><b>It’s a tie!</b> Play again.';else{const lose=a>z?0:1;c.only(names[lose]);sfx.win();m.innerHTML+=`<br>${b(names[1-lose])} was faster — ${b(names[lose])} is <b>OUT</b>.`}
+  r.innerHTML='<button class="ghost">Play again</button>';r.firstChild.onclick=()=>{times=[null,null];turn=0;S();setup()}}
+ S();setup()}
+
+const RESCUES=['scoops up {n} with one arm','pulls {n} out of the tractor beam just in time','carries {n} to safety piggyback-style','catches {n} mid-air like a falling Christmas ornament','wraps {n} in a cape and flies them home','throws {n} safely onto a pile of pillows','rescues {n} and even saves their plate of food','grabs {n} by the collar and zooms away'];
+const REASONS=['they stopped to take a selfie with the aliens','they were still finishing their third plate of Noche Buena ham','they said “just five more minutes” — like they do every morning','they were arguing with the aliens about the Wi-Fi password','they insisted on bringing the karaoke machine','the hero’s cape has a weight limit and they ate too many cookies','they were busy asking the aliens for a discount','they started singing a Christmas carol to the aliens and wouldn’t stop','they were still choosing what to wear','they left {h}’s message on “seen” last week','they still owe {h} money from last Christmas','they asked if the UFO had free food and got back in line','they regifted {h} the same present two years in a row','they were too busy filming everything for their story'];
+const CASES=[
+ {c:'Being on “Filipino time.”',s:'At 6:00 PM, {n} posted “OTW na ako!” in the group chat. At 6:45 PM, witnesses found {n} still deciding what to wear, hair wrapped in a towel. {n} finally arrived at 8:30 PM carrying one bag of ice.'},
+ {c:'Never returning Tita’s Tupperware.',s:'In 2019, {n} took home leftover pancit in Tita Baby’s favorite Tupperware. It has not been seen since. Every Noche Buena, Tita Baby still asks: “Nasaan na ’yung Tupperware ko?”'},
+ {c:'Taking home way too much “pabalot.”',s:'{n} came to the party with nothing and went home with two containers of lechon, a bag of lumpia, half a leche flan… and the centerpiece.'},
+ {c:'Hiding from inaanak during Christmas.',s:'Every December, {n} suddenly “has a fever” when the 7 inaanaks come over for aguinaldo. Yet that same day, {n} posted an IG story from the mall’s 12.12 sale.'},
+ {c:'Eating the last Chickenjoy reserved for Papa.',s:'Mama clearly said, “Kay Papa ’yan!” When Papa got home, only the bones were left — and {n} had a suspiciously oily smile.'},
+ {c:'Leaving the family group chat on “seen.”',s:'Tita posted 47 “Good morning” flower pictures and a prayer chain. {n} read every single one, replied to none, but reacted 😂 to a cousin’s meme within 2 seconds.'},
+ {c:'Regifting at Monito-Monita.',s:'{n}’s Kris Kringle gift was a mug… still in the box from last year’s party, with the old tag “To {n}” scribbled out.'},
+ {c:'Fake sleeping to dodge “Kailan ka mag-aasawa?”',s:'The second Tita Lorna walked in, {n} “fell asleep” sitting up — holding a plate of spaghetti, eyes slightly open.'},
+ {c:'Hogging the electric fan.',s:'For the whole of Christmas Eve, {n} pointed the electric fan only at themselves. When confronted, {n} said, “Umiikot naman ’yan ah.” It was not rotating.'},
+ {c:'Online shopping while “nagtitipid.”',s:'{n} announced, “Nagtitipid ako ngayong Pasko.” Three days later, eleven parcels arrived. The delivery rider now knows {n} by name.'},
+ {c:'Attending Simbang Gabi only for the bibingka.',s:'{n} proudly completed all 9 Simbang Gabi… in the parking lot, next to the puto bumbong stall. Witnesses say {n} never entered the church once.'},
+ {c:'The ice cream tub betrayal.',s:'{n} stored frozen fish in an empty ice cream tub. Three cousins opened it hoping for dessert. They have never trusted ice cream tubs again.'},
+ {c:'Aircon on, door wide open.',s:'{n} set the aircon to 16°C and left the door wide open “para presko.” When the electric bill arrived, Papa had to sit down.'},
+ {c:'Videoke until 3 AM.',s:'Despite the barangay’s warning, {n} sang the same power ballad four times, scored 98 each time, and demanded an encore at 3 AM.'},
+ {c:'“Libre kita!” — then the wallet disappeared.',s:'{n} invited the barkada for milk tea: “My treat!” At the counter, {n} patted every pocket and gasped, “Ay, naiwan ko wallet ko.” This is the fourth time.'},
+ {c:'Using the “pang-bisita” plates.',s:'Mama keeps special plates only for guests. {n} used them for instant pancit canton — and then left them in the sink overnight.'},
+ {c:'Eating the ulam before the rice was cooked.',s:'By the time the rice was ready, the whole plate of fried chicken had “mysteriously” shrunk to two pieces. {n} was spotted with crumbs on their shirt.'}
+];
+const POSES=['Freeze like a snowman ⛄','Freeze on ONE leg 🦩','Freeze like Santa stuck in a chimney 🎅','Freeze hugging yourself 🤗','Freeze touching the floor 👇','Freeze like a Christmas tree 🎄','Freeze pointing at someone 👉','Freeze like a reindeer — hands as antlers 🦌','Freeze sitting on the floor 🪑','Freeze with both hands up 🙌','Freeze like you’re opening a gift 🎁','Freeze like a parol — make a star! ⭐'];
+const BOMBS=['Santa','Gift','Tree','Snow','Star','Lechon','Parol','Reindeer','Candy cane','Bell','Ham','Lights','Elf','Noche Buena','Stocking','Snowman','Cookies','Carol','Bibingka','Mistletoe','Present','Rudolph','Puto bumbong','Queso de bola'];
+const gavel=()=>{tone(130,.08,'square',.3);tone(130,.08,'square',.3,.2)};
+function flash(color){const f=document.createElement('div');f.className='flash';f.style.background=color;document.body.appendChild(f);setTimeout(()=>f.remove(),1200)}
+
+const GAMES=[
+ /* ===== group games ===== */
+ {id:'answer',name:'Answer Me',icon:'☎️',type:'Everyone',tag:'One question each. Wrong answer, you’re out.',min:3,
+  rules:c=>[`${b(c.caller)} goes first: pick up the phone in the middle and press <b>Show my question</b>.`,'Every player gets their own random question with <b>3 choices</b> — only one is correct. You have <b>15 seconds</b>.','Wrong answer or out of time — you are <b>OUT</b>.','After answering, <b>call the next player</b>: tap who goes next and hand them the phone.','The round ends when every player has answered.'],
+  play(w,c){let left=c.order.slice(),cur=left[0],wrong=0,done=0,pool=shuffle(Q.slice()),state='intro',qid=0;
+   w.innerHTML='<p class="mute small center" data-k="p" style="margin:0"></p><div class="big txt" data-k="w"></div><div data-k="b"></div>';
+   const prog=w.querySelector('[data-k="p"]'),who=w.querySelector('[data-k="w"]'),body=w.querySelector('[data-k="b"]');
+   const upd=()=>prog.textContent=`Answered ${done} / ${c.order.length} · Wrong ${wrong}`;
+   function intro(){state='intro';upd();who.textContent=cur;body.innerHTML=`<p class="center">📞 ${b(cur)}, pick up the phone!</p><div class="row"><button class="btn-go">Show my question</button></div>`;body.querySelector('button').onclick=ask}
+   function ask(){state='q';const my=++qid,it=pool.pop()||pick(Q),opts=optsOf(it),tEnd=Date.now()+15000;
+    body.innerHTML=`<p class="qtext">${esc(it.q)}</p><div class="bar"><i></i></div><div class="choices">${opts.map((o,i)=>`<button class="choice" data-i="${i}">${esc(o.t)}</button>`).join('')}</div>`;
+    const fill=body.querySelector('.bar i'),btns=[...body.querySelectorAll('.choice')];sfx.go();
+    const finish=i=>{if(state!=='q'||my!==qid)return;state='res';const right=i!=null&&opts[i].ok;
+     btns.forEach((bt,k)=>{bt.disabled=true;if(opts[k].ok)bt.classList.add('right');else if(k===i)bt.classList.add('wrongc')});
+     done++;left=left.filter(n=>n!==cur);if(right)sfx.beep(990,.2);else{wrong++;c.mark(cur,true);sfx.buzz()}upd();
+     const res=document.createElement('p');res.className='center';res.innerHTML=right?`✅ Correct! ${b(cur)} is safe.`:i==null?`⏰ Time’s up! ${b(cur)} is <b>OUT</b>.`:`❌ Wrong! ${b(cur)} is <b>OUT</b>.`;body.appendChild(res);
+     if(!left.length){res.innerHTML+='<br><b>Everyone has answered — round over!</b>';return}
+     const nx=document.createElement('div');nx.innerHTML=`<p class="center small mute" style="margin:14px 0 6px">${esc(cur)}, call the next player:</p><div class="picker" style="justify-content:center">${left.map(n=>`<button class="chip" data-n="${esc(n)}">📞 ${esc(n)}</button>`).join('')}</div>`;body.appendChild(nx);
+     nx.querySelectorAll('button').forEach(bt=>bt.onclick=()=>{cur=bt.dataset.n;sfx.ringBurst(0);intro()})};
+    btns.forEach((bt,i)=>bt.onclick=()=>finish(i));
+    wscope.every(()=>{if(state!=='q'||my!==qid)return;const l=tEnd-Date.now();fill.style.width=Math.max(0,l/150)+'%';if(l<=0)finish(null)},50)}
+   intro()}},
+
+ {id:'hell',name:'Who Should Go to Hell',icon:'😈',type:'Vote',tag:'Two in danger. The group secretly decides.',min:3,
+  rules:c=>[`${b(c.caller)} chooses one other player to join them in danger.`,'Those two stand up and <b>turn their backs</b> to the group.','One by one, every other player takes the phone and secretly taps the player they want to <b>SAVE</b>. The score stays hidden.','When everyone has voted, the phone reveals the result. The player with fewer saves <b>goes to hell — OUT</b>.','A tie is settled with one round of rock-paper-scissors.'],
+  play(w,c){let other=null,votes={},voters=[],vi=0;w.innerHTML='<div></div>';const body=w.firstChild;
+   body.innerHTML=`<p class="center" style="margin-top:0">${b(c.caller)}, choose who goes into danger with you:</p><div class="picker" style="justify-content:center">${c.order.slice(1).map(n=>`<button class="chip" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>`;
+   body.querySelectorAll('[data-n]').forEach(bt=>bt.onclick=()=>{other=bt.dataset.n;start()});
+   function start(){votes={[c.caller]:0,[other]:0};voters=c.order.filter(n=>n!==c.caller&&n!==other);vi=0;sfx.buzz();
+    body.innerHTML=`<div class="vs"><span>${esc(c.caller)}</span><em>😈</em><span>${esc(other)}</span></div><p class="center">You two: stand up and <b>turn around</b> — face away from the circle!</p><div class="row"><button class="btn-go">They’ve turned — start the vote</button></div>`;
+    body.querySelector('button').onclick=nextVoter}
+   function nextVoter(){if(vi>=voters.length)return ready();const v=voters[vi];
+    body.innerHTML=`<p class="mute small center" style="margin:0">Voter ${vi+1} of ${voters.length}</p><div class="big txt">${esc(v)}</div><p class="center">Pass the phone to ${b(v)}. Nobody else looks!</p><div class="row"><button class="btn-go">I’m ${esc(v)} — let me vote</button></div>`;
+    body.querySelector('button').onclick=()=>{body.innerHTML=`<p class="center" style="margin-top:0">${b(v)}, who do you <b>SAVE</b> from hell?</p><div class="pads">${[c.caller,other].map(n=>`<button class="pad" data-n="${esc(n)}"><b>${esc(n)}</b><span>😇 Save</span></button>`).join('')}</div>`;
+     body.querySelectorAll('[data-n]').forEach(bt=>bt.onclick=()=>{votes[bt.dataset.n]++;vi++;sfx.beep(700,.08);body.innerHTML='<div class="big">🤫</div><p class="center">Vote locked in. Pass the phone on.</p>';wscope.later(nextVoter,1300)})}}
+   function ready(){body.innerHTML=`<div class="big">🗳️</div><p class="center">All ${voters.length} vote${voters.length>1?'s are':' is'} in. You two can turn back around…</p><div class="row"><button class="btn-main">Reveal who goes to hell</button></div>`;body.querySelector('button').onclick=reveal}
+   function reveal(){body.innerHTML='<div class="big"></div><p class="center" data-k="m"></p><div class="row" data-k="r"></div>';const big=body.firstChild,m=body.querySelector('[data-k="m"]'),r=body.querySelector('[data-k="r"]');
+    countdown(big,['3','2','1'],900,()=>{const a=votes[c.caller],z=votes[other];m.innerHTML=`${b(c.caller)}: ${a} save${a===1?'':'s'} &nbsp;·&nbsp; ${b(other)}: ${z} save${z===1?'':'s'}`;
+     if(a===z){big.textContent='⚖️';big.className='big pop';m.innerHTML+='<br><b>A tie!</b> Play one round of rock-paper-scissors. Who lost?';r.innerHTML=`<button class="lost">${esc(c.caller)} lost</button><button class="lost">${esc(other)} lost</button>`;r.children[0].onclick=()=>c.only(c.caller);r.children[1].onclick=()=>c.only(other);return}
+     const lose=a<z?c.caller:other;big.textContent='🔥';big.className='big boom';sfx.boom();m.innerHTML+=`<br>${b(lose)} goes to hell — <b>OUT</b>.`;c.only(lose)})}}},
+
+ {id:'kill',name:'Who’s Gonna Be Killed Tonight?',icon:'🔪',type:'Caller decides',tag:'The caller picks a victim. No vote, no mercy.',min:3,
+  rules:c=>[`${b(c.caller)} answered the call, so tonight they hold all the power.`,`${b(c.caller)} picks <b>one player to kill</b> on the phone.`,'The victim is <b>eliminated automatically</b> — no vote, no appeal.'],
+  play(w,c){w.innerHTML='<div></div>';const body=w.firstChild;
+   function choose(){body.innerHTML=`<div class="big">🌙</div><p class="center">${b(c.caller)}, who’s gonna be killed tonight?</p><div class="picker" style="justify-content:center">${c.order.slice(1).map(n=>`<button class="chip" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>`;
+    body.querySelectorAll('[data-n]').forEach(bt=>bt.onclick=()=>confirmKill(bt.dataset.n))}
+   function confirmKill(n){body.innerHTML=`<div class="big txt">${esc(n)}?</div><p class="center">Are you sure? There’s no going back.</p><div class="row"><button class="btn-main">🔪 Kill ${esc(n)}</button><button class="ghost">Change my mind</button></div>`;
+    const [k,back]=body.querySelectorAll('button');back.onclick=choose;k.onclick=()=>kill(n)}
+   function kill(n){sfx.boom();flash('#b3001b');vib([500]);c.only(n);document.querySelectorAll('#picker .chip').forEach(ch=>ch.disabled=true);
+    body.innerHTML=`<div class="big boom">🔪</div><p class="center" style="font-size:1.2rem">${b(n)} was killed tonight. 🌙</p><p class="center small mute" data-k="t"></p>`;
+    let s=4;const t=body.querySelector('[data-k="t"]');const tick=()=>{if(s<=0){$('#btnConfirm').click();return}t.textContent=`Eliminating automatically in ${s}…`;s--;wscope.later(tick,1000)};tick()}
+   choose()}},
+
+ {id:'roulette',name:'Russian Roulette',icon:'🔫',type:'Luck',tag:'One bullet. Six chambers. Pass it on.',min:3,
+  rules:c=>['The phone is loaded with <b>one bullet</b> in <b>six chambers</b>.',`${b(c.caller)} holds the phone first: choose a target on screen, aim the phone at them like a gun and press <b>FIRE</b>.`,'Screen turns <b>green</b> = empty chamber. Pass the phone to the player you aimed at — now they aim at someone.','Screen turns <b>red</b> = BANG! The player who was aimed at is <b>OUT</b>.','The bullet is always in one of the six chambers, so it fires by the sixth shot at the latest.'],
+  play(w,c){let bullet,ch,holder;w.innerHTML='<div></div>';const body=w.firstChild;
+   const cyl=()=>`<div class="cyl">${Array.from({length:6},(_,i)=>`<span class="${i<ch?'spent':i===ch?'now':''}"></span>`).join('')}</div><p class="mute small center" style="margin:4px 0 0">Chamber ${ch+1} of 6</p>`;
+   function reset(){bullet=Math.floor(Math.random()*6);ch=0;holder=c.caller;aim()}
+   function aim(){body.innerHTML=`${cyl()}<p class="center">${b(holder)} has the phone. Who are you aiming at?</p><div class="picker" style="justify-content:center">${c.order.filter(n=>n!==holder).map(n=>`<button class="chip" data-n="${esc(n)}">🎯 ${esc(n)}</button>`).join('')}</div>`;
+    body.querySelectorAll('[data-n]').forEach(bt=>bt.onclick=()=>ready(bt.dataset.n))}
+   function ready(t){body.innerHTML=`${cyl()}<div class="big txt">🎯 ${esc(t)}</div><p class="center">${b(holder)}, aim the phone at ${b(t)}…</p><div class="row"><button class="fire">FIRE</button></div><div class="row"><button class="ghost">Change target</button></div>`;
+    const [f,back]=body.querySelectorAll('button');back.onclick=aim;
+    f.onclick=()=>{f.disabled=true;back.disabled=true;sfx.tick();wscope.later(()=>shoot(t),700)}}
+   function shoot(t){if(ch===bullet){sfx.boom();flash('#e00024');vib([800]);c.only(t);
+     body.innerHTML=`<div class="shot red"><div class="big">💥</div><b>BANG!</b><p>${esc(t)} took the bullet and is OUT.</p></div><div class="row"><button class="ghost">Reload &amp; play again</button></div>`;body.querySelector('button').onclick=reset;return}
+    tone(220,.06,'square',.2);flash('#18c77a');ch++;
+    body.innerHTML=`<div class="shot green"><div class="big">😮‍💨</div><b>*click* — empty!</b><p>${esc(t)} survives. Pass the phone to ${esc(t)}.</p></div><div class="row"><button class="btn-go">${esc(t)} has the phone</button></div>`;
+    body.querySelector('button').onclick=()=>{holder=t;aim()}}
+   reset()}},
+
+ {id:'ufo',name:'UFO Sighting: You Are the Superhero',icon:'🛸',type:'Hero',tag:'Save everyone… except one.',min:3,
+  rules:c=>['A UFO appears! The phone picks the players caught in its <b>tractor beam</b> — the more players left, the more are in danger.',`${b(c.caller)} answered the call, so they are the <b>superhero</b> and are safe.`,'The hero can save everyone in danger <b>except one</b>. Choose who to leave behind.','The phone writes the rescue story. The hero must <b>read it out loud</b>, including the funny reason the last one was left behind.','The player left behind is taken by the aliens — <b>OUT</b>.'],
+  play(w,c){const hero=c.caller,others=c.order.slice(1),k=Math.max(2,Math.min(others.length,6,Math.round(others.length*.3)));let danger=[];w.innerHTML='<div></div>';const body=w.firstChild;
+   body.innerHTML=`<div class="big ufo">🛸</div><p class="center">A UFO is hovering over the party! ${b(hero)}, suit up — you’re the hero. 🦸</p><div class="row"><button class="btn-go">Scan for victims</button></div>`;
+   body.querySelector('button').onclick=scan;
+   function scan(){body.innerHTML=`<div class="big ufo">🛸</div><p class="center">Tractor beam scanning…</p><div class="picker" style="justify-content:center">${others.map(n=>`<span class="chip" data-n="${esc(n)}">${esc(n)}</span>`).join('')}</div>`;
+    const chips=[...body.querySelectorAll('.chip')];let i=0;
+    const step=()=>{chips.forEach(ch=>ch.classList.remove('beam'));if(i++<14){pick(chips).classList.add('beam');tone(300+i*40,.08,'sine',.12);wscope.later(step,110)}else{danger=shuffle(others.slice()).slice(0,k);choose()}};step()}
+   function choose(){sfx.buzz();body.innerHTML=`<div class="big ufo">🛸</div><p class="center">Caught in the tractor beam (${danger.length}):</p><p class="center small mute" style="margin:0">${b(hero)}, you can save all but <b>ONE</b>. Tap who you leave behind.</p><div class="picker" style="justify-content:center">${danger.map(n=>`<button class="chip beam" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>`;
+    body.querySelectorAll('[data-n]').forEach(bt=>bt.onclick=()=>sure(bt.dataset.n))}
+   function sure(n){body.innerHTML=`<div class="big txt">Leave ${esc(n)}?</div><div class="row"><button class="btn-main">Yes, leave them to the aliens</button><button class="ghost">Change my mind</button></div>`;
+    const [y,back]=body.querySelectorAll('button');back.onclick=choose;y.onclick=()=>story(n)}
+   function story(left){const saved=danger.filter(n=>n!==left),R=shuffle(RESCUES.slice());c.only(left);tone(900,.6,'sine',.15);tone(400,.6,'sine',.15,.3);
+    body.innerHTML=`<p class="center small mute" style="margin:0">📜 ${esc(hero)}, read this out loud!</p><div class="story"><p>🛸 <b>BREAKING NEWS!</b> A giant UFO is hovering over the Christmas party and its tractor beam is pulling people into the sky!</p><p>But wait — is it a bird? Is it a plane? No! It’s ${b(hero)}, the superhero! 🦸</p><p>${saved.map((n,i)=>`${i?'Then':'First,'} our hero ${R[i%R.length].replace('{n}',b(n))}.`).join(' ')}</p><p>And ${b(left)}? ${b(hero)} left them behind because ${pick(REASONS).replace(/\{h\}/g,b(hero))}. 👽</p><p>The UFO zooms away with ${b(left)} on board. Farewell, ${b(left)}! Merry Christmas from outer space! 🎄</p></div>`}}},
+
+ {id:'court',name:'Order in the Court',icon:'⚖️',type:'Jury vote',tag:'Guilty or not guilty? The jury decides.',min:3,
+  rules:c=>[`${b(c.caller)} is the <b>accused</b>. The phone reveals the case — someone reads it out loud.`,`${b(c.caller)} gets <b>15 seconds</b> to defend themselves: “Your Honor, I can explain!”`,'Everyone else is the jury: <b>raise your hand</b> if you think the accused is <b>GUILTY</b>.','More than half the hands up = <b>GUILTY — OUT</b>. Half or fewer = not guilty, case dismissed.'],
+  play(w,c){const acc=c.caller,voters=c.order.length-1;let cs=pick(CASES);w.innerHTML='<div></div>';const body=w.firstChild;
+   function showCase(){body.innerHTML=`<div class="case"><p class="case-h">⚖️ THE PEOPLE vs. ${esc(acc).toUpperCase()}</p><p><b>Charge:</b> ${cs.c}</p><p>${cs.s.replace(/\{n\}/g,b(acc))}</p></div><div class="row"><button class="ghost">Different case</button><button class="btn-go">Start the defense (15s)</button></div>`;
+    const [d,g]=body.querySelectorAll('button');d.onclick=()=>{let x;do{x=pick(CASES)}while(x===cs);cs=x;showCase()};g.onclick=defense;gavel()}
+   function defense(){let s=15,on=true;body.innerHTML=`<div class="big txt">15</div><p class="center">${b(acc)}: “Your Honor, I can explain!” 🙋</p><div class="row"><button class="btn-main">Proceed to the verdict</button></div>`;
+    const t=body.querySelector('.big');const tick=()=>{if(!on)return;t.textContent=s>0?s:'Time’s up!';if(s===0){sfx.buzz();return}s--;wscope.later(tick,1000)};tick();
+    body.querySelector('button').onclick=()=>{on=false;vote()}}
+   function vote(){let g=0;body.innerHTML=`<p class="center" style="font-size:1.15rem;margin-top:0">Jury: <b>raise your hand</b> if ${b(acc)} is <b>GUILTY</b>! ✋</p><p class="center small mute">Count the hands — ${voters} juror${voters>1?'s':''}.</p><div class="stepper" style="justify-content:center"><button>−</button><output>0</output><button>+</button></div><div class="row"><button class="btn-main">Deliver the verdict</button></div>`;
+    const [mi,pl,dv]=body.querySelectorAll('button'),o=body.querySelector('output');const S=()=>{o.textContent=g;mi.disabled=g<=0;pl.disabled=g>=voters};S();
+    mi.onclick=()=>{g--;S()};pl.onclick=()=>{g++;S()};
+    dv.onclick=()=>{gavel();const guilty=g*2>voters;if(guilty){c.only(acc);sfx.buzz();flash('#b3001b')}else{c.mark(acc,false);sfx.win()}
+     body.innerHTML=`<div class="verdict ${guilty?'red':'green'}"><b>${guilty?'GUILTY!':'NOT GUILTY'}</b><p>${g} of ${voters} jurors said guilty. ${guilty?`${esc(acc)} is <b>OUT</b>.`:'Case dismissed!'}</p></div><p class="center small mute">The court is adjourned. 🔨</p>`}}
+   showCase()}},
+
+ {id:'seven',name:'Choose 1 to 7',icon:'7️⃣',type:'Group',tag:'Seven numbers. Only one is safe.',min:3,
+  rules:()=>['Everyone secretly picks a number from <b>1 to 7</b>.','On <b>SHOW!</b>, everyone shows their number with their fingers. No changing!','The phone picks the <b>only safe number</b>.','Everyone who did <b>not</b> pick the safe number is <b>OUT</b>. If nobody picked it, nobody is out — play again.'],
+  play(w){w.innerHTML='<div class="big">🤞</div><p class="center" data-k="m">Pick a number from 1 to 7 in your head.</p><div class="row"><button class="btn-go">Start countdown</button></div>';
+   const big=w.querySelector('.big'),msg=w.querySelector('[data-k="m"]'),go=w.querySelector('button');
+   go.onclick=()=>{go.disabled=true;big.className='big';msg.textContent='Get ready to show your fingers…';
+    countdown(big,['3','2','1','SHOW!'],900,()=>{msg.textContent='Finding the safe number…';let k=0;
+     const roll=()=>{big.textContent=1+Math.floor(Math.random()*7);sfx.tick();if(++k<22)wscope.later(roll,50+k*9);else{const n=1+Math.floor(Math.random()*7);big.innerHTML=`<small>SAFE</small>${n}`;big.className='big pop safe';sfx.win();
+      msg.innerHTML=`Only players showing <b>${n}</b> are safe. Everyone else is <b>OUT</b>.<br><span class="small mute">Tip: press “Select all” below, then untick the safe players.</span>`;go.disabled=false;go.textContent='Play again'}};roll()})}}},
+
+ {id:'mystery',name:'???',icon:'❓',type:'Everyone',tag:'Answer the question. That’s all you need to know.',min:3,
+  rules:c=>[`${b(c.caller)} goes first: pick up the phone and press <b>Show my question</b>.`,'Every player gets one question with <b>3 choices</b> and 15 seconds to answer.','Your answer is locked in secretly — nobody finds out yet whether it was right.','After answering, <b>call the next player</b> and hand them the phone.','When everyone has answered, the phone reveals who is <b>OUT</b>. 🤫'],
+  play(w,c){let left=c.order.slice(),cur=left[0],pool=shuffle(Q.slice()),state='intro',qid=0;const res=[];
+   w.innerHTML='<p class="mute small center" data-k="p" style="margin:0"></p><div class="big txt" data-k="w"></div><div data-k="b"></div>';
+   const prog=w.querySelector('[data-k="p"]'),who=w.querySelector('[data-k="w"]'),body=w.querySelector('[data-k="b"]');
+   const upd=()=>prog.textContent=`Locked in: ${res.length} / ${c.order.length}`;
+   function intro(){state='intro';upd();who.textContent=cur;body.innerHTML=`<p class="center">📞 ${b(cur)}, pick up the phone!</p><div class="row"><button class="btn-go">Show my question</button></div>`;body.querySelector('button').onclick=ask}
+   function ask(){state='q';const my=++qid,it=pool.pop()||pick(Q),opts=optsOf(it),tEnd=Date.now()+15000;
+    body.innerHTML=`<p class="qtext">${esc(it.q)}</p><div class="bar"><i></i></div><div class="choices">${opts.map((o,i)=>`<button class="choice" data-i="${i}">${esc(o.t)}</button>`).join('')}</div>`;
+    const fill=body.querySelector('.bar i'),btns=[...body.querySelectorAll('.choice')];sfx.go();
+    const finish=i=>{if(state!=='q'||my!==qid)return;state='res';btns.forEach((bt,k)=>{bt.disabled=true;if(k===i)bt.classList.add('picked')});
+     res.push({n:cur,q:it.q,pickT:i==null?null:opts[i].t,ok:i!=null&&opts[i].ok,right:it.a[0]});left=left.filter(n=>n!==cur);sfx.beep(600,.12);upd();
+     const p=document.createElement('p');p.className='center';p.innerHTML='🔒 Answer locked in. No peeking at the results!';body.appendChild(p);
+     if(!left.length){const r=document.createElement('div');r.className='row';r.innerHTML='<button class="btn-main">Everyone has answered — reveal!</button>';body.appendChild(r);r.firstChild.onclick=reveal;return}
+     const nx=document.createElement('div');nx.innerHTML=`<p class="center small mute" style="margin:14px 0 6px">${esc(cur)}, call the next player:</p><div class="picker" style="justify-content:center">${left.map(n=>`<button class="chip" data-n="${esc(n)}">📞 ${esc(n)}</button>`).join('')}</div>`;body.appendChild(nx);
+     nx.querySelectorAll('button').forEach(bt=>bt.onclick=()=>{cur=bt.dataset.n;sfx.ringBurst(0);intro()})};
+    btns.forEach((bt,i)=>bt.onclick=()=>finish(i));
+    wscope.every(()=>{if(state!=='q'||my!==qid)return;const l=tEnd-Date.now();fill.style.width=Math.max(0,l/150)+'%';if(l<=0)finish(null)},50)}
+   function reveal(){who.textContent='';prog.textContent='';body.innerHTML='<div class="big txt"></div>';const big=body.firstChild;
+    countdown(big,['3','2','1'],800,()=>{sfx.boom();flash('#7b2cbf');big.innerHTML='<small style="color:var(--warn)">TWIST!</small>You had to pick the <span style="color:var(--ring)">WRONG</span> answer!';big.className='big txt pop';
+     res.forEach(r=>{if(r.ok||r.pickT==null)c.mark(r.n,true)});
+     const list=document.createElement('div');list.className='reslist';list.innerHTML=res.map(r=>{const out=r.ok||r.pickT==null;return `<div class="${out?'bad':'good'}"><b>${esc(r.n)}</b> ${out?'— OUT':'— safe'}<small>${esc(r.q)} · picked: ${r.pickT==null?'nothing (too slow)':esc(r.pickT)}${r.ok?' ✓ correct… unfortunately':''}</small></div>`}).join('');body.appendChild(list)})}
+   intro()}},
+
+ /* ===== games with a twist ===== */
+ {id:'rebel',name:'Crowd or Rebel?',icon:'🐑',type:'Twist',tag:'Majority or minority — the phone decides who loses.',min:3,
+  rules:()=>['No talking. On <b>SHOW!</b>, everyone shows a thumbs up or a thumbs down.','Count both groups.','<b>Twist:</b> the phone then decides who loses — the <b>majority</b> or the <b>minority</b>. Nobody knows which until the reveal.','That whole group is <b>OUT</b>. A tie means nobody is out — go again.'],
+  play(w){w.innerHTML='<div class="big">👍👎</div><p class="center" data-k="m">Decide in silence…</p><div class="row"><button class="btn-go">Countdown</button></div>';
+   const big=w.querySelector('.big'),msg=w.querySelector('[data-k="m"]'),go=w.querySelector('button');
+   go.onclick=()=>{go.disabled=true;big.className='big';msg.textContent='Decide in silence…';
+    countdown(big,['3','2','1','SHOW!'],900,()=>{big.className='big txt pop';msg.innerHTML='Count both groups. Ready for the twist?';go.disabled=false;go.textContent='Reveal the twist';
+     go.onclick=()=>{go.disabled=true;let k=0;const spin=()=>{big.textContent=k%2?'MINORITY':'MAJORITY';big.className='big txt';sfx.tick();if(++k<18)wscope.later(spin,70+k*12);else{const maj=Math.random()<.5;big.textContent=maj?'MAJORITY':'MINORITY';big.className='big txt boom';sfx.boom();
+      msg.innerHTML=maj?'The <b>MAJORITY</b> is OUT! Following the crowd didn’t pay off. 🐑':'The <b>MINORITY</b> is OUT! The rebels got caught. 😈';go.disabled=false;go.textContent='Play again';go.onclick=()=>GAMES.find(g=>g.id==='rebel').play(w)}};spin()}})}}},
+
+ {id:'freezeframe',name:'Freeze Frame',icon:'📸',type:'Twist',tag:'Freeze — but in the pose the phone calls.',min:3,
+  rules:c=>['Everyone stands up and dances while the music plays.','<b>Twist:</b> when the music stops, the phone shows (and calls out) a <b>pose</b>. Freeze in that exact pose!','The last one to do the pose, anyone in the wrong pose, or anyone who wobbles is <b>OUT</b>.',`${b(c.caller)} answered the call, so they are the judge and are <b>safe</b>.`,outLine(c.target)],
+  play(w){w.innerHTML='<div class="big">🎵</div><p class="center" data-k="m">Everyone up!</p><div class="row"><button class="btn-go">Play music</button></div>';
+   const big=w.querySelector('.big'),msg=w.querySelector('[data-k="m"]'),go=w.querySelector('button');let last='';
+   go.onclick=()=>{go.disabled=true;startMusic();big.textContent='💃';big.className='big dance';msg.textContent='Dance! Dance! Dance!';
+    wscope.later(()=>{stopMusic();sfx.buzz();vib([400]);let p;do{p=pick(POSES)}while(p===last);last=p;big.className='big txt freeze';big.textContent=p;speak(p);
+     msg.innerHTML='Last to strike this pose, or the wrong pose, is <b>OUT</b>.';go.disabled=false;go.textContent='Resume music'},4000+Math.random()*9000)}}},
+
+ {id:'simonswitch',name:'Simon Switch',icon:'🔄',type:'Twist',tag:'Simon Says… until the rules flip.',min:3,
+  rules:c=>['Everyone stands up. Play normal Simon Says: only obey commands that start with <b>“Simon says”</b>.','<b>Twist:</b> at a random moment the phone shouts <b>SWITCH!</b> From then on, only obey commands <b>WITHOUT</b> “Simon says”.','Obey the wrong command or be too slow — you are <b>OUT</b>.',`${b(c.caller)} answered the call, so they are the judge and are <b>safe</b>.`],
+  play(w){w.innerHTML='<p class="center small" data-k="mode" style="margin:0"></p><div class="big txt">Ready?</div><p class="center small mute"><label><input type="checkbox" checked> Read commands aloud</label></p><div class="row"><button class="btn-go">Start</button></div>';
+   const big=w.querySelector('.big'),mode=w.querySelector('[data-k="mode"]'),voice=w.querySelector('input'),go=w.querySelector('button');
+   go.onclick=()=>{go.disabled=true;const total=14,sw=5+Math.floor(Math.random()*4);let i=0,last='',switched=false;mode.innerHTML='Rule: obey only <b>“Simon says”</b>';
+    const step=()=>{if(i>=total){big.textContent='Done! Who slipped up?';go.disabled=false;go.textContent='Play again';return}
+     if(i===sw&&!switched){switched=true;big.innerHTML='🔄 SWITCH!';big.className='big txt boom';sfx.boom();flash('#7b2cbf');mode.innerHTML='<b style="color:var(--ring)">SWITCHED:</b> obey only commands <b>WITHOUT</b> “Simon says”';if(voice.checked)speak('Switch! Now only obey commands without Simon says!');wscope.later(step,4200);return}
+     let cmd;do{cmd=pick(CMDS)}while(cmd===last);last=cmd;const s=Math.random()<.5;
+     big.className='big txt';big.innerHTML=s?`<small>Simon says</small>${esc(cmd)}`:esc(upper(cmd));void big.offsetWidth;big.classList.add('pop');
+     sfx.beep(s?880:520,.08);if(voice.checked)speak((s?'Simon says ':'')+cmd);i++;wscope.later(step,3300)};step()}}},
+
+ {id:'bombword',name:'Don’t Say It',icon:'💣',type:'Twist',tag:'There’s a bomb word. Don’t be the one who says it.',min:3,
+  rules:c=>[`${b(c.caller)} secretly looks at the <b>bomb word</b> on the phone — a Christmas word.`,`Starting with the player to ${b(c.caller)}’s left, everyone says one Christmas-related word in turn. No repeats!`,'<b>Twist:</b> the obvious words are the most dangerous. Whoever says the bomb word — <b>BOOM</b> — is <b>OUT</b>.',`${b(c.caller)} keeps the bomb and is <b>safe</b>.`,outLine(c.target)],
+  play(w,c){let word=pick(BOMBS);w.innerHTML='<div></div>';const body=w.firstChild;
+   function hidden(){body.innerHTML=`<div class="big">💣</div><p class="center">${b(c.caller)}, take the phone and peek at the bomb word. Nobody else looks!</p><div class="row"><button class="btn-go">Show the bomb word</button></div>`;
+    body.querySelector('button').onclick=()=>{body.innerHTML=`<div class="big txt">${esc(word)}</div><p class="center">Remember it, then hide it.</p><div class="row"><button class="btn-main">Hide it &amp; start</button></div>`;body.querySelector('button').onclick=live}}
+   function live(){sfx.go();body.innerHTML=`<div class="big pulse">💣</div><p class="center">Go around the circle saying Christmas words. ${b(c.caller)}: tap the player who says the bomb word!</p><div class="picker" style="justify-content:center">${c.order.slice(1).map(n=>`<button class="chip" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div><div class="row"><button class="ghost" data-k="new">Two full rounds and nobody said it? Reveal &amp; new word</button></div>`;
+    body.querySelectorAll('[data-n]').forEach(bt=>bt.onclick=()=>boom(bt.dataset.n));
+    body.querySelector('[data-k="new"]').onclick=()=>{const old=word;newWord();body.innerHTML=`<p class="center">The bomb word was <b>${esc(old)}</b>. Nobody said it!</p><div class="row"><button class="btn-go">Arm a new bomb</button></div>`;body.querySelector('button').onclick=hidden}}
+   function boom(n){c.mark(n,true);sfx.boom();flash('#e00024');vib([600]);const old=word;newWord();
+    body.innerHTML=`<div class="big boom">💥</div><p class="center" style="font-size:1.15rem">${b(n)} said “${esc(old)}”! BOOM — <b>OUT</b>.</p><div class="row"><button class="ghost">Arm a new bomb</button></div>`;body.querySelector('button').onclick=hidden}
+   function newWord(){let x;do{x=pick(BOMBS)}while(x===word);word=x}
+   hidden()}},
+
+ {id:'monito',name:'Monito-Monita Mystery',icon:'🎁',type:'Twist',tag:'Open a gift. Hope it’s not coal.',min:3,
+  rules:c=>['The phone shows a pile of mystery gifts — one for each player.',`Starting with ${b(c.caller)}, then clockwise, each player taps one gift to open it.`,'Most gifts are safe. <b>⚫ Coal</b> = you are <b>OUT</b>.','<b>Twist:</b> one gift is <b>🎅 Santa’s Choice</b> — whoever opens it picks any other player to be <b>OUT</b> instead!'],
+  play(w,c){const order=c.order,coal=c.target,santa=order.length>=4?1:0;let gifts=shuffle([...Array(coal).fill('coal'),...Array(santa).fill('santa'),...Array(Math.max(0,order.length-coal-santa)).fill('safe')]),turn=0,busy=false;
+   const TOYS=['🧸','🍫','🎮','🧦','🎧','🍬','⌚','📚','🪀','🎨'];
+   w.innerHTML='<p class="center" data-k="m"></p><div class="gifts"></div><div data-k="x"></div>';
+   const m=w.querySelector('[data-k="m"]'),grid=w.querySelector('.gifts'),x=w.querySelector('[data-k="x"]');
+   const msg=()=>m.innerHTML=turn<order.length?`${b(order[turn])}, open a gift! <span class="mute small">(${turn+1} of ${order.length})</span>`:'<b>All gifts are open!</b> Merry Christmas. 🎄';
+   const nextTurn=()=>{turn++;busy=false;x.innerHTML='';msg()};
+   grid.innerHTML=gifts.map((_,i)=>`<button class="stock" data-i="${i}">🎁</button>`).join('');
+   grid.querySelectorAll('.stock').forEach(bt=>bt.onclick=()=>{if(busy||turn>=order.length)return;busy=true;bt.disabled=true;const g=gifts[+bt.dataset.i],who=order[turn];
+    if(g==='safe'){bt.textContent=pick(TOYS);bt.classList.add('gift');sfx.beep(990,.1);m.innerHTML=`${b(who)} got a present — safe!`;wscope.later(nextTurn,1200)}
+    else if(g==='coal'){bt.textContent='⚫';bt.classList.add('coal');sfx.boom();c.mark(who,true);m.innerHTML=`⚫ COAL! ${b(who)} is <b>OUT</b>.`;wscope.later(nextTurn,1800)}
+    else{bt.textContent='🎅';bt.classList.add('santa');sfx.win();m.innerHTML=`🎅 <b>SANTA’S CHOICE!</b> ${b(who)}, pick someone to be OUT:`;
+     x.innerHTML=`<div class="picker" style="justify-content:center">${order.filter(n=>n!==who).map(n=>`<button class="chip" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>`;
+     x.querySelectorAll('[data-n]').forEach(cb=>cb.onclick=()=>{c.mark(cb.dataset.n,true);sfx.buzz();m.innerHTML=`${b(who)} sent ${b(cb.dataset.n)} home with Santa. <b>OUT!</b>`;x.innerHTML='';wscope.later(nextTurn,1800)})}});
+   msg()}},
+
+ {id:'simon',name:'Simon Says',icon:'🗣️',type:'Group',tag:'Only obey Simon.',min:3,
+  rules:c=>['Everyone stands up.','The phone gives 12 commands. Only do the ones that start with <b>“Simon says”</b>.','Do a command without “Simon says”, do the wrong move, or be too slow — you are <b>OUT</b>.',`${b(c.caller)} answered the call, so they are the judge this round and are <b>safe</b>.`],
+  play(w){w.innerHTML='<div class="big txt">Ready?</div><p class="center small mute"><label><input type="checkbox" checked> Read commands aloud</label></p><div class="row"><button class="btn-go">Start 12 commands</button></div>';
+   const big=w.querySelector('.big'),voice=w.querySelector('input'),go=w.querySelector('button');
+   go.onclick=()=>{go.disabled=true;const flags=shuffle([...Array(8).fill(true),...Array(4).fill(false)]);let i=0,last='';
+    const step=()=>{if(i>=12){big.textContent='Done! Who slipped up?';go.disabled=false;go.textContent='Another 12';return}
+     let cmd;do{cmd=pick(CMDS)}while(cmd===last);last=cmd;const s=flags[i];
+     big.innerHTML=s?`<small>Simon says</small>${esc(cmd)}`:esc(upper(cmd));big.classList.remove('pop');void big.offsetWidth;big.classList.add('pop');
+     sfx.beep(s?880:520,.08);if(voice.checked)speak((s?'Simon says ':'')+cmd);i++;wscope.later(step,3300)};step()}}},
+
+ {id:'category',name:'Category Chain',icon:'🔗',type:'Group',tag:'Name it in 5 seconds.',min:3,
+  rules:c=>[`The phone shows a category. ${b(c.caller)} goes first, then clockwise around the circle.`,'You have <b>5 seconds</b> to name something that fits. No repeats, no “umm”, no going back.','Fail and you are <b>OUT</b> — the chain carries on with the next player.',outLine(c.target)],
+  play(w,c){let cat=pick(CATS);
+   turns(w,c,{per:5,head:`<p class="center small mute" style="margin:0">Category</p><div class="cat" data-k="cat">${esc(cat)}</div><div class="row" style="margin-top:6px"><button class="ghost" data-k="swap" style="padding:.4em 1em;font-size:.8rem">Different category</button></div>`,onStart(){const s=w.querySelector('[data-k="swap"]');if(s)s.remove()}});
+   w.querySelector('[data-k="swap"]').onclick=()=>{let n;do{n=pick(CATS)}while(n===cat);cat=n;w.querySelector('[data-k="cat"]').textContent=cat}}},
+
+ {id:'buzz',name:'Buzz 7',icon:'🐝',type:'Group',tag:'Count up. Dodge the sevens.',min:3,
+  rules:c=>[`${b(c.caller)} says “1”, then the count goes clockwise: 2, 3, 4…`,'Any number that is a <b>multiple of 7</b> or <b>contains a 7</b> (7, 14, 17, 21, 27…) — say <b>“BUZZ”</b> instead.','Wrong number, wrong buzz, or longer than 4 seconds — you are <b>OUT</b> and the count restarts at 1.',outLine(c.target)],
+  play(w,c){let n=1;turns(w,c,{per:4,extra:()=>`<span class="small mute">Answer (tap to peek):</span> <span class="peek">${buzzWord(n)}</span>`,onOk(){n++},onBad(){n=1}})}},
+
+ {id:'freeze',name:'Freeze Dance',icon:'🧊',type:'Group',tag:'Dance. Then don’t move a muscle.',min:3,
+  rules:c=>['Everyone stands up and dances while the music plays.','When the music stops — <b>FREEZE</b> like a statue.','The last one to freeze, or anyone who moves, laughs or wobbles, is <b>OUT</b>.',`${b(c.caller)} answered the call, so they are the judge and are <b>safe</b>.`,outLine(c.target)],
+  play(w){w.innerHTML='<div class="big">🎵</div><p class="center" data-k="m">Everyone up!</p><div class="row"><button class="btn-go">Play music</button></div>';
+   const big=w.querySelector('.big'),msg=w.querySelector('[data-k="m"]'),go=w.querySelector('button');
+   go.onclick=()=>{go.disabled=true;startMusic();big.textContent='💃';big.className='big dance';msg.textContent='Dance! Dance! Dance!';
+    wscope.later(()=>{stopMusic();sfx.buzz();vib([400]);big.className='big freeze';big.textContent='FREEZE!';msg.innerHTML='Last to freeze or anyone moving is <b>OUT</b>.';go.disabled=false;go.textContent='Resume music'},4000+Math.random()*9000)}}},
+
+ {id:'coin',name:'Heads or Tails',icon:'🪙',type:'Group',tag:'Pick a side. Half of you are going home.',min:3,
+  rules:()=>['During the countdown everyone picks a side: <b>hands on head = Heads</b>, <b>hands on hips = Tails</b>.','No switching after zero. The phone flips the coin.','Everyone on the wrong side is <b>OUT</b>. If everybody picked wrong, nobody is out — flip again.'],
+  play(w){w.innerHTML='<div class="big">🪙</div><p class="center" data-k="m">Head = Heads · Hips = Tails</p><div class="row"><button class="btn-go">Start the flip</button></div>';
+   const big=w.querySelector('.big'),msg=w.querySelector('[data-k="m"]'),go=w.querySelector('button');
+   go.onclick=()=>{go.disabled=true;big.className='big';msg.innerHTML='Choose now! Lock in before zero.';
+    countdown(big,['5','4','3','2','1'],900,()=>{big.textContent='🪙';big.className='big flip';
+     wscope.later(()=>{const h=Math.random()<.5;big.className='big txt pop';big.textContent=h?'HEADS':'TAILS';sfx.go();msg.innerHTML=h?'Everyone with hands on <b>HIPS</b> is OUT.':'Everyone with hands on <b>HEAD</b> is OUT.';go.disabled=false;go.textContent='Flip again'},1400)})}}},
+
+ {id:'lucky',name:'Unlucky Number',icon:'🎲',type:'Group',tag:'Don’t match the dice.',min:3,
+  rules:()=>['Everyone hides one hand behind their back and secretly picks <b>1 to 5 fingers</b>.','On zero, everyone shows their hand. Then the phone rolls a number.','Everyone showing that number is <b>OUT</b>. Nobody matched? Roll again.'],
+  play(w){w.innerHTML='<div class="big">🎲</div><p class="center" data-k="m">Pick 1–5 fingers behind your back.</p><div class="row"><button class="btn-go">Start countdown</button></div>';
+   const big=w.querySelector('.big'),msg=w.querySelector('[data-k="m"]'),go=w.querySelector('button');
+   go.onclick=()=>{go.disabled=true;big.className='big';msg.textContent='Get ready to show…';
+    countdown(big,['3','2','1','✋'],900,()=>{msg.textContent='Rolling…';let k=0;const roll=()=>{big.textContent=1+Math.floor(Math.random()*5);sfx.tick();if(++k<18)wscope.later(roll,50+k*10);else{const n=1+Math.floor(Math.random()*5);big.textContent=n;big.className='big boom';sfx.buzz();msg.innerHTML=`Everyone showing <b>${n}</b> finger${n>1?'s':''} is OUT.`;go.disabled=false;go.textContent='Roll again'}};roll()})}}},
+
+ {id:'thumbs',name:'Odd One Out',icon:'👍',type:'Group',tag:'Stay with the crowd.',min:3,
+  rules:()=>['No talking. On <b>“SHOW”</b>, everyone shows a thumbs up or a thumbs down.','Count both groups. The <b>smaller group is OUT</b>.','A tie? Nobody is out — go again.'],
+  play(w){w.innerHTML='<div class="big">👍👎</div><p class="center" data-k="m">Decide in silence…</p><div class="row"><button class="btn-go">Countdown</button></div>';
+   const big=w.querySelector('.big'),msg=w.querySelector('[data-k="m"]'),go=w.querySelector('button');
+   go.onclick=()=>{go.disabled=true;big.className='big';msg.textContent='Decide in silence…';countdown(big,['3','2','1','SHOW!'],900,()=>{big.className='big txt pop';msg.innerHTML='Count the thumbs. The <b>smaller group</b> is OUT.';go.disabled=false;go.textContent='Go again'})}}},
+
+ /* ===== 1v1 duels ===== */
+ {id:'rps',name:'Showdown',icon:'✊',type:'1v1',tag:'Rock, paper, scissors — best of three.',min:2,duel:true,
+  rules:c=>[duelIntro(c),'Rock, paper, scissors — <b>best of three</b>. Everyone else counts the wins out loud.','The loser is <b>OUT</b>.'],
+  play(w,c){w.innerHTML=`${vsHTML(c)}<div class="big txt">✊ ✋ ✌️</div><div class="row"><button class="btn-go">Shoot!</button></div><p class="center small mute" style="margin:16px 0 0">After three rounds, who lost?</p><div class="row" style="margin-top:6px"><button class="lost">${esc(c.caller)} lost</button><button class="lost">${esc(c.opponent)} lost</button></div>`;
+   const big=w.querySelector('.big'),go=w.querySelector('.btn-go'),[l1,l2]=w.querySelectorAll('.lost');
+   go.onclick=()=>{go.disabled=true;countdown(big,['Rock…','Paper…','Scissors…','SHOOT!'],650,()=>{go.disabled=false;go.textContent='Shoot again'})};
+   l1.onclick=()=>c.only(c.caller);l2.onclick=()=>c.only(c.opponent)}},
+
+ {id:'draw',name:'Quick Draw',icon:'⚡',type:'1v1',tag:'Fastest hand wins.',min:2,duel:true,
+  rules:c=>[`${duelIntro(c)} Kneel on either side of the phone, hands on knees.`,'Wait for your half of the screen to turn <b>green</b>, then tap it. First tap wins.','Tap before it turns green and you lose. The loser is <b>OUT</b>.'],
+  play(w,c){const names=[c.caller,c.opponent];w.innerHTML=`${padsHTML(names,'Hands off!')}<p class="center" data-k="m" style="margin:12px 0 0"></p><div class="row"><button class="btn-go">Get ready</button></div>`;
+   const pads=[...w.querySelectorAll('.pad')],msg=w.querySelector('[data-k="m"]'),go=w.querySelector('button');let state='idle',token=0;
+   const finish=(win,why)=>{state='done';const lose=1-win;padSet(pads[win],'win','WINNER');padSet(pads[lose],'lose','OUT');msg.innerHTML=why;c.only(names[lose]);sfx.win();go.disabled=false;go.textContent='Rematch'};
+   go.onclick=()=>{state='wait';go.disabled=true;msg.textContent='';const my=++token;pads.forEach(p=>padSet(p,'wait','Wait for green…'));
+    wscope.later(()=>{if(token!==my||state!=='wait')return;state='go';sfx.go();pads.forEach(p=>padSet(p,'go','TAP!'))},2000+Math.random()*4500)};
+   pads.forEach((p,i)=>p.addEventListener('pointerdown',e=>{e.preventDefault();if(state==='wait')finish(1-i,`${b(names[i])} jumped the gun!`);else if(state==='go')finish(i,`${b(names[i])} was faster!`)}))}},
+
+ /* ===== Christmas 1v1 duels ===== */
+ {id:'tapoff',name:'Jingle Bell Tap-Off',icon:'🔔',type:'1v1 · Christmas',tag:'Ring your bell faster than your rival.',min:2,duel:true,
+  rules:c=>[duelIntro(c),'Each player gets one half of the screen. When it says <b>GO!</b>, tap your half as fast as you can for <b>10 seconds</b>.','Most taps wins. The loser is <b>OUT</b>. A tie means a rematch.'],
+  play(w,c){const names=[c.caller,c.opponent];w.innerHTML=`<div class="big txt" data-k="t">🔔</div>${padsHTML(names,'Ready')}<div class="row"><button class="btn-go">Start</button></div>`;
+   const pads=[...w.querySelectorAll('.pad')],t=w.querySelector('[data-k="t"]'),go=w.querySelector('button');let state='idle',n=[0,0];
+   pads.forEach((p,i)=>p.addEventListener('pointerdown',e=>{e.preventDefault();if(state!=='go')return;n[i]++;p.querySelector('span').textContent=n[i];tone(1500+Math.random()*500,.03,'triangle',.05)}));
+   const fin=()=>{go.disabled=false;go.textContent='Rematch';if(n[0]===n[1]){t.textContent=`Tie ${n[0]}–${n[1]}!`;pads.forEach((p,i)=>padSet(p,'',n[i]+' taps'));return}
+    const win=n[0]>n[1]?0:1;padSet(pads[win],'win',`${n[win]} taps — WINNER`);padSet(pads[1-win],'lose',`${n[1-win]} taps — OUT`);t.textContent='Time!';c.only(names[1-win]);sfx.win()};
+   go.onclick=()=>{go.disabled=true;n=[0,0];state='count';pads.forEach(p=>padSet(p,'','Ready'));
+    countdown(t,['3','2','1'],800,()=>{state='go';sfx.go();pads.forEach(p=>padSet(p,'go','0'));const end=Date.now()+10000;
+     const tick=()=>{const l=end-Date.now();if(l<=0){state='done';fin();return}t.textContent=(l/1000).toFixed(1)+'s';wscope.later(tick,100)};tick()})}}},
+
+ {id:'reflex',name:'Reindeer Reflex',icon:'🦌',type:'1v1 · Christmas',tag:'Only tap for the reindeer.',min:2,duel:true,
+  rules:c=>[duelIntro(c),'Christmas pictures flash in the middle of the screen. Keep a finger ready over your half.','The moment a <b>🦌 reindeer</b> appears, tap your half. First tap wins.','Tap on anything else — a tree, a gift, a snowman — and you <b>lose instantly</b>. The loser is <b>OUT</b>.'],
+  play(w,c){const names=[c.caller,c.opponent];w.innerHTML=`<div class="big" data-k="e">🦌</div>${padsHTML(names,'Ready')}<p class="center" data-k="m" style="margin:12px 0 0">Tap only on the reindeer!</p><div class="row"><button class="btn-go">Start</button></div>`;
+   const e=w.querySelector('[data-k="e"]'),pads=[...w.querySelectorAll('.pad')],m=w.querySelector('[data-k="m"]'),go=w.querySelector('button');let state='idle',tok=0;
+   const finish=(win,why)=>{state='done';padSet(pads[win],'win','WINNER');padSet(pads[1-win],'lose','OUT');m.innerHTML=why;c.only(names[1-win]);sfx.win();go.disabled=false;go.textContent='Rematch'};
+   go.onclick=()=>{go.disabled=true;state='run';m.textContent='Watch closely…';pads.forEach(p=>padSet(p,'wait','Wait for 🦌'));const my=++tok,steps=4+Math.floor(Math.random()*7);let k=0,last='';
+    const step=()=>{if(my!==tok||state!=='run')return;if(++k>=steps){e.textContent='🦌';e.className='big pop';state='deer';sfx.go();pads.forEach(p=>padSet(p,'go','TAP!'));return}
+     let d;do{d=pick(DECOYS)}while(d===last);last=d;e.textContent=d;e.className='big';void e.offsetWidth;e.className='big pop';tone(500,.05,'sine',.1);wscope.later(step,700+Math.random()*700)};
+    e.textContent='…';wscope.later(step,900)};
+   pads.forEach((p,i)=>p.addEventListener('pointerdown',ev=>{ev.preventDefault();if(state==='run')finish(1-i,`${b(names[i])} tapped on a ${esc(e.textContent)} — not a reindeer!`);else if(state==='deer')finish(i,`${b(names[i])} caught the reindeer first!`)}))}},
+
+ {id:'trivia',name:'Christmas Trivia Duel',icon:'🎄',type:'1v1 · Christmas',tag:'Buzz in, answer right, first to 2.',min:2,duel:true,
+  rules:c=>[duelIntro(c),'A Christmas question appears with 3 choices. Hit your <b>buzzer</b> first to win the right to answer.','Correct = 1 point for you. Wrong = 1 point for your opponent.','First to <b>2 points</b> wins. The loser is <b>OUT</b>.'],
+  play(w,c){const names=[c.caller,c.opponent];let sc=[0,0],pool=shuffle(XQ.slice()),state='idle',buzzer=-1,opts=[];
+   w.innerHTML=`<p class="center score" data-k="s"></p><p class="qtext" data-k="q">Press start for the first question.</p><div class="choices" data-k="ch"></div>${padsHTML(names,'Buzzer')}<p class="center" data-k="m" style="margin:10px 0 0"></p><div class="row"><button class="btn-go">Start</button></div>`;
+   const g=k=>w.querySelector(`[data-k="${k}"]`),s=g('s'),qe=g('q'),ch=g('ch'),m=g('m'),pads=[...w.querySelectorAll('.pad')],go=w.querySelector('.btn-go');
+   const S=()=>s.innerHTML=`${b(names[0])} ${sc[0]} – ${sc[1]} ${b(names[1])}`;S();
+   go.onclick=()=>{if(Math.max(...sc)>=2){sc=[0,0];S()}go.classList.add('hidden');m.textContent='';const it=pool.pop()||pick(XQ);opts=optsOf(it);qe.textContent=it.q;
+    ch.innerHTML=opts.map((o,i)=>`<button class="choice" data-i="${i}" disabled>${esc(o.t)}</button>`).join('');state='buzz';pads.forEach(p=>padSet(p,'go','BUZZ!'));
+    ch.querySelectorAll('.choice').forEach(bt=>bt.onclick=()=>answer(+bt.dataset.i))};
+   pads.forEach((p,i)=>p.addEventListener('pointerdown',e=>{e.preventDefault();if(state!=='buzz')return;state='ans';buzzer=i;sfx.beep(1200,.15);padSet(pads[i],'win','Answer!');padSet(pads[1-i],'lose','…');ch.querySelectorAll('.choice').forEach(bt=>bt.disabled=false);m.innerHTML=`${b(names[i])}, pick your answer.`}));
+   function answer(k){if(state!=='ans')return;state='res';const ok=opts[k].ok,btns=[...ch.querySelectorAll('.choice')];btns.forEach((bt,j)=>{bt.disabled=true;if(opts[j].ok)bt.classList.add('right');else if(j===k)bt.classList.add('wrongc')});
+    const pt=ok?buzzer:1-buzzer;sc[pt]++;S();pads.forEach(p=>padSet(p,'','Buzzer'));
+    m.innerHTML=ok?`✅ Correct — point to ${b(names[pt])}.`:`❌ Wrong — point to ${b(names[pt])}.`;ok?sfx.beep(990,.2):sfx.buzz();
+    if(sc[pt]>=2){m.innerHTML+=`<br>${b(names[pt])} wins! ${b(names[1-pt])} is <b>OUT</b>.`;c.only(names[1-pt]);sfx.win();go.textContent='Play again'}else go.textContent='Next question';go.classList.remove('hidden')}}},
+
+ {id:'memory',name:'Snowball Memory',icon:'❄️',type:'1v1 · Christmas',tag:'Repeat the Christmas pattern.',min:2,duel:true,
+  rules:c=>[duelIntro(c),'The phone flashes a pattern of Christmas buttons with sounds. Watch carefully.',`Players take turns repeating the whole pattern, starting with ${b(c.caller)}. Each turn the pattern gets <b>one step longer</b>.`,'One wrong tap and you are <b>OUT</b>.'],
+  play(w,c){const names=[c.caller,c.opponent],SY=[{e:'❄️',f:523,col:'#38bdf8'},{e:'🎄',f:659,col:'#22c55e'},{e:'🎁',f:784,col:'#ef4444'},{e:'🔔',f:988,col:'#f59e0b'}];let seq=[],turn=0,pos=0,state='idle',tok=0;
+   w.innerHTML=`<p class="center" data-k="m">Press start. ${b(c.caller)} goes first.</p><div class="mem">${SY.map((s,i)=>`<button class="memb" data-i="${i}" style="--c:${s.col}">${s.e}</button>`).join('')}</div><div class="row"><button class="btn-go">Start</button></div>`;
+   const m=w.querySelector('[data-k="m"]'),bs=[...w.querySelectorAll('.memb')],go=w.querySelector('.btn-go');
+   const flash=i=>{bs[i].classList.add('lit');tone(SY[i].f,.28,'triangle',.2);wscope.later(()=>bs[i].classList.remove('lit'),300)};
+   const rnd=()=>Math.floor(Math.random()*4);
+   function round(){const my=tok;seq.push(rnd());state='show';m.innerHTML=`Watch… then ${b(names[turn])} repeats it (${seq.length} steps).`;let k=0;
+    const step=()=>{if(my!==tok)return;if(k>=seq.length){state='input';pos=0;m.innerHTML=`${b(names[turn])}, your turn! Repeat all ${seq.length} steps.`;return}flash(seq[k++]);wscope.later(step,650)};wscope.later(step,800)}
+   go.onclick=()=>{tok++;go.classList.add('hidden');seq=[rnd(),rnd()];turn=0;round()};
+   bs.forEach((bt,i)=>bt.onclick=()=>{if(state!=='input')return;flash(i);if(i===seq[pos]){if(++pos===seq.length){state='wait';m.innerHTML='✅ Perfect!';turn=1-turn;wscope.later(round,1100)}}
+    else{state='done';sfx.buzz();m.innerHTML=`❌ Wrong! ${b(names[turn])} is <b>OUT</b> (${seq.length}-step pattern).`;c.only(names[turn]);go.textContent='Rematch';go.classList.remove('hidden')}})}},
+
+ {id:'hum',name:'Carol Hum-Off',icon:'🎶',type:'1v1 · Christmas',tag:'Hum it. Get it guessed fastest.',min:2,duel:true,
+  rules:c=>[duelIntro(c),'Each player secretly sees a Christmas song title on the phone, then <b>hums</b> it — no words!','Everyone else shouts guesses. The clock stops when someone gets it (max 60 seconds).','Whoever’s song was guessed <b>faster</b> wins. The slower player is <b>OUT</b>.'],
+  play(w,c){secretRace(w,c,{items:SONGS,verb:'humming',limit:60})}},
+
+ {id:'charades',name:'Christmas Charades',icon:'🎭',type:'1v1 · Christmas',tag:'Act it out. No talking.',min:2,duel:true,
+  rules:c=>[duelIntro(c),'Each player secretly sees a Christmas scene on the phone, then <b>acts it out</b> — no talking, no sounds.','Everyone else shouts guesses. The clock stops when someone gets it (max 60 seconds).','Whoever’s scene was guessed <b>faster</b> wins. The slower player is <b>OUT</b>.'],
+  play(w,c){secretRace(w,c,{items:CHARADES,verb:'acting',limit:60})}},
+
+ {id:'stare',name:'Frosty Stare-Down',icon:'⛄',type:'1v1 · Christmas',tag:'First to blink or laugh melts.',min:2,duel:true,
+  rules:c=>[duelIntro(c),'Face each other and stare straight into each other’s eyes.','Everyone else can pull faces, sing carols or tell jokes — but <b>no touching</b>.','First to <b>blink, laugh or look away</b> melts like a snowman and is <b>OUT</b>.'],
+  play(w,c){w.innerHTML=`${vsHTML(c)}<div class="big txt" data-k="t">⛄</div><div class="row"><button class="btn-go">Start</button></div><p class="center small mute" style="margin:16px 0 0">Who melted first?</p><div class="row" style="margin-top:6px"><button class="lost">${esc(c.caller)} melted</button><button class="lost">${esc(c.opponent)} melted</button></div>`;
+   const t=w.querySelector('[data-k="t"]'),go=w.querySelector('.btn-go'),[l1,l2]=w.querySelectorAll('.lost');let tok=0;
+   go.onclick=()=>{go.disabled=true;const my=++tok;countdown(t,['3','2','1','STARE!'],800,()=>{const t0=Date.now();const tick=()=>{if(my!==tok)return;t.textContent=((Date.now()-t0)/1000).toFixed(1)+'s';wscope.later(tick,100)};tick()})};
+   const melt=n=>{tok++;c.only(n);sfx.buzz();t.textContent=`💧 ${n} melted!`;go.disabled=false;go.textContent='Rematch'};
+   l1.onclick=()=>melt(c.caller);l2.onclick=()=>melt(c.opponent)}},
+
+ {id:'wordchain',name:'Christmas Word Chain',icon:'🎅',type:'1v1 · Christmas',tag:'Christmas words, back and forth.',min:2,duel:true,
+  rules:c=>[duelIntro(c),`Take turns naming something related to Christmas, starting with ${b(c.caller)}.`,'You have <b>5 seconds</b> per turn. No repeats, no hesitating.','First to fail is <b>OUT</b>.'],
+  play(w,c){turns(w,{...c,order:[c.caller,c.opponent],target:1},{per:5,head:'<p class="center small mute" style="margin:0">Category</p><div class="cat">Anything Christmas 🎄</div>'})}},
+
+ {id:'coal',name:'Coal in the Stocking',icon:'🧦',type:'1v1 · Christmas',tag:'One stocking has coal. Don’t pick it.',min:2,duel:true,
+  rules:c=>[duelIntro(c),'Six stockings hang on the screen. One of them hides a lump of <b>coal</b>.',`Take turns tapping a stocking, starting with ${b(c.caller)}.`,'Find a present and you’re safe for now. Find the <b>coal</b> and you are <b>OUT</b>.'],
+  play(w,c){const names=[c.caller,c.opponent];let coal=0,turn=0,state='play';
+   w.innerHTML='<p class="center" data-k="m"></p><div class="stockings"></div><div class="row"><button class="ghost hidden">Play again</button></div>';
+   const m=w.querySelector('[data-k="m"]'),g=w.querySelector('.stockings'),again=w.querySelector('.ghost');
+   const msg=()=>m.innerHTML=`${b(names[turn])}, pick a stocking.`;
+   function reset(){coal=Math.floor(Math.random()*6);turn=0;state='play';again.classList.add('hidden');msg();
+    g.innerHTML=Array.from({length:6},(_,i)=>`<button class="stock" data-i="${i}">🧦</button>`).join('');
+    g.querySelectorAll('.stock').forEach(bt=>bt.onclick=()=>{if(state!=='play')return;bt.disabled=true;
+     if(+bt.dataset.i===coal){bt.textContent='⚫';bt.classList.add('coal');state='done';sfx.boom();m.innerHTML=`⚫ COAL! ${b(names[turn])} is <b>OUT</b>.`;c.only(names[turn]);again.classList.remove('hidden')}
+     else{bt.textContent='🎁';bt.classList.add('gift');sfx.beep(990,.1);turn=1-turn;msg()}})}
+   again.onclick=reset;reset()}},
+
+ {id:'scramble',name:'Scrambled Stockings',icon:'🔤',type:'1v1 · Christmas',tag:'Unscramble the Christmas word first.',min:2,duel:true,
+  rules:c=>[duelIntro(c),'The phone shows a scrambled Christmas word.','First to <b>shout the correct word</b> gets the point — the group judges.','First to <b>2 points</b> wins. The loser is <b>OUT</b>.'],
+  play(w,c){const names=[c.caller,c.opponent];let sc=[0,0],pool=shuffle(XWORDS.slice()),word='';
+   w.innerHTML=`<p class="center score" data-k="s"></p><div class="big txt scr" data-k="w"></div><p class="center" data-k="m"></p><div class="row" data-k="r"></div>`;
+   const g=k=>w.querySelector(`[data-k="${k}"]`),s=g('s'),wd=g('w'),m=g('m'),r=g('r');
+   const S=()=>s.innerHTML=`${b(names[0])} ${sc[0]} – ${sc[1]} ${b(names[1])}`;
+   function next(){if(Math.max(...sc)>=2){sc=[0,0]}S();word=pool.pop()||pick(XWORDS);wd.textContent=scrambleWord(word);wd.className='big txt scr pop';m.textContent='Shout it when you know it!';sfx.go();
+    r.innerHTML=`<button class="btn-go">${esc(names[0])} got it</button><button class="btn-go">${esc(names[1])} got it</button><button class="ghost">Skip</button>`;
+    [0,1].forEach(i=>r.children[i].onclick=()=>point(i));r.children[2].onclick=()=>{m.innerHTML=`It was <b>${word}</b>.`;wscope.later(next,1500)}}
+   function point(i){sc[i]++;S();wd.textContent=word;sfx.beep(990,.15);
+    if(sc[i]>=2){m.innerHTML=`${b(names[i])} wins! ${b(names[1-i])} is <b>OUT</b>.`;c.only(names[1-i]);sfx.win();r.innerHTML='<button class="ghost">Play again</button>';r.firstChild.onclick=next}
+    else{m.innerHTML=`Point to ${b(names[i])}!`;r.innerHTML='<button class="btn-go">Next word</button>';r.firstChild.onclick=next}}
+   S();wd.textContent='🎄';m.textContent='Press start for the first word.';r.innerHTML='<button class="btn-go">Start</button>';r.firstChild.onclick=next}}
+];
+
+/* ---------- state ---------- */
+const MIN=15,MAX=20;
+let count=Math.min(MAX,Math.max(MIN,store.get('ring-count')||15)),names=store.get('ring-names')||[],players=[],round=0,lastGame=null,caller=null,curGame=null,selected=new Set();
+const alive=()=>players.filter(p=>p.alive);
+
+/* ---------- setup ---------- */
+function renderNames(){const box=$('#names');box.innerHTML='';for(let i=0;i<count;i++){const l=document.createElement('label');l.className='name-field';l.innerHTML=`<span>${i+1}</span><input maxlength="16" placeholder="Player ${i+1}" autocomplete="off">`;const inp=l.querySelector('input');inp.value=names[i]||'';inp.oninput=()=>{names[i]=inp.value;store.set('ring-names',names)};box.appendChild(l)}
+ $('#count').textContent=count;$('#minus').disabled=count<=MIN;$('#plus').disabled=count>=MAX;store.set('ring-count',count)}
+$('#minus').onclick=()=>{if(count>MIN){count--;renderNames()}};
+$('#plus').onclick=()=>{if(count<MAX){count++;renderNames()}};
+$('#btnShuffle').onclick=()=>{const s=shuffle(names.slice(0,count).concat(Array(Math.max(0,count-names.length)).fill('')).slice(0,count));names=s;store.set('ring-names',names);renderNames()};
+$('#btnClear').onclick=()=>{names=[];store.set('ring-names',names);renderNames()};
+const GEN={generic:true,caller:'the player who answered',opponent:'the opponent',target:null};
+const gItem=g=>`<details class="gitem"><summary><span class="gi">${g.icon}</span><span class="gt"><b>${esc(g.name)}</b><small>${esc(g.tag)}</small></span><em class="badge${g.duel?' duel':''}">${g.type}</em></summary><ol>${g.rules(GEN).map(r=>`<li>${r}</li>`).join('')}</ol></details>`;
+$('#gameList').innerHTML=`<h4>Group games (${GAMES.filter(g=>!g.duel).length})</h4>${GAMES.filter(g=>!g.duel).map(gItem).join('')}<h4>1v1 duels (${GAMES.filter(g=>g.duel).length})</h4><p class="mute small" style="margin:0 0 8px">The player who answered the call faces an opponent picked at random by the phone. Loser is out. With two players left, the game is always a duel.</p>${GAMES.filter(g=>g.duel).map(gItem).join('')}`;
+function cleanNames(){const out=[],seen={};for(let i=0;i<count;i++){let n=(names[i]||'').trim()||`Player ${i+1}`;const base=n;let k=2;while(seen[n.toLowerCase()])n=`${base} ${k++}`;seen[n.toLowerCase()]=1;out.push(n)}return out}
+$('#btnStart').onclick=()=>{unlockAll();players=cleanNames().map(n=>({name:n,alive:true,out:null}));newGame()};
+function newGame(){players.forEach(p=>{p.alive=true;p.out=null});round=0;lastGame=null;startRound()}
+
+/* ---------- screens ---------- */
+function show(id){['setup','stage','game','win'].forEach(s=>$('#'+s).classList.toggle('hidden',s!==id));$('#hud').classList.toggle('hidden',id==='setup'||id==='win');$('#hudRound').innerHTML=`Round <b>${round}</b>`;$('#hudLeft').innerHTML=`<b>${alive().length}</b> left`;window.scrollTo(0,0)}
+
+/* ---------- stage: wait & ring ---------- */
+function layoutSeats(){const ar=$('#arena');ar.querySelectorAll('.seat').forEach(s=>s.remove());const al=alive(),n=al.length;
+ al.forEach((p,i)=>{const a=-Math.PI/2+i*2*Math.PI/n,s=document.createElement('div');s.className='seat';s.dataset.name=p.name;s.textContent=p.name;s.style.left=(50+43*Math.cos(a))+'%';s.style.top=(50+43*Math.sin(a))+'%';ar.appendChild(s)})}
+function setPhone(st){const r=st==='ring';$('#stage').classList.toggle('calling',r);$('#phone').classList.toggle('ringing',r);$('#phIdle').classList.toggle('hidden',r);$('#phRing').classList.toggle('hidden',!r)}
+function renderOut(){const out=players.filter(p=>!p.alive).sort((a,b)=>a.out-b.out);$('#outList').innerHTML=out.length?out.map(p=>`<span title="Out in round ${p.out}">${esc(p.name)}</span>`).join(''):''}
+function startRound(){main.clear();stopRing();endWidget();round++;caller=null;show('stage');layoutSeats();setPhone('idle');$('#phone').classList.remove('glitch');glitched=false;renderOut();$('#btnRingNow').disabled=false;
+ $('#stageMsg').innerHTML=round===1?'Put the phone in the middle and sit in a circle.<br><span class="mute small">It will ring in 5–10 seconds.</span>':'Back in the circle… <span class="mute">the phone could ring any second.</span>';
+ main.later(ring,5000+Math.random()*5000)}
+/* The Glitch: only while 7+ players remain, each call has a 1–2% chance (rolled fresh every call) of being glitched. Answering a glitched call = eliminated. */
+let glitched=false;
+const glitchChance=()=>0.01+Math.random()*0.01;
+const scramble=s=>s.split('').map(c=>c!==' '&&Math.random()<.35?pick('#$%&@!?*01▓░▒<>/\\'.split('')):c).join('');
+function ring(){main.clear();$('#btnRingNow').disabled=true;caller=pick(alive());
+ glitched=alive().length>=7&&Math.random()<glitchChance();
+ setPhone('ring');$('#phone').classList.toggle('glitch',glitched);$('#callName').textContent=caller.name;$('#callAv').textContent=caller.name.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
+ $('#stageMsg').innerHTML=`📞 ${b(caller.name)}, answer the phone!`;document.querySelectorAll('.seat').forEach(s=>s.classList.toggle('called',s.dataset.name===caller.name));
+ if(glitched)main.every(()=>{$('#callName').textContent=Math.random()<.6?scramble(caller.name):caller.name},140);
+ const D=5+Math.random()*5;startRing(D,glitched);vib(vibPat(D));
+ const announce=()=>{speak(`Call for ${caller.name}. Please answer the phone!`);vib([300,120,300])};
+ main.later(()=>{announce();main.every(announce,9000)},D*1000+250)}
+function answer(){if(!caller||!$('#phone').classList.contains('ringing'))return;main.clear();stopRing();vib(0);try{speechSynthesis.cancel()}catch(e){}
+ if(glitched){glitchOut();return}
+ setPhone('idle');sfx.beep(660,.1);startGame()}
+function glitchOut(){glitched=false;$('#phone').classList.remove('glitch');setPhone('idle');sfx.static();vib([100,50,100,50,600]);
+ caller.alive=false;caller.out=round;$('#glMsg').innerHTML=`${b(caller.name)} answered a glitched call and is <b>ELIMINATED</b>.`;
+ $('#hudLeft').innerHTML=`<b>${alive().length}</b> left`;$('#glitchOv').classList.remove('hidden');$('#btnGlCont').focus()}
+$('#btnGlCont').onclick=()=>{$('#glitchOv').classList.add('hidden');if(alive().length<=1)finish();else startRound()};
+$('#phone').onclick=answer;
+$('#btnRingNow').onclick=()=>{A();ring()};
+
+/* ---------- game ---------- */
+const targetFor=n=>n>=12?3:n>=7?2:1;
+function pickGame(){const n=alive().length,ok=g=>n===2?g.duel:n>=g.min;let pool=GAMES.filter(g=>ok(g)&&g.id!==lastGame);if(!pool.length)pool=GAMES.filter(ok);
+ if(n>=6){const grp=pool.filter(g=>!g.duel),du=pool.filter(g=>g.duel);if(grp.length&&du.length)pool=Math.random()<.55?grp:du}return pick(pool)}
+function startGame(){const g=pickGame();lastGame=g.id;curGame=g;show('game');$('#gKick').textContent=`Round ${round} · ${caller.name} answered the call`;$('#gBody').classList.add('hidden');
+ const slot=$('#slot');slot.classList.remove('hidden');let i=Math.floor(Math.random()*GAMES.length),k=0;
+ const spin=()=>{const r=GAMES[i++%GAMES.length];slot.textContent=`${r.icon} ${r.name}`;sfx.tick();if(++k<16)main.later(spin,60+k*14);else{slot.textContent=`${g.icon} ${g.name}`;sfx.go();main.later(()=>openGame(g),800)}};spin()}
+function openGame(g){$('#slot').classList.add('hidden');$('#gBody').classList.remove('hidden');$('#gIcon').textContent=g.icon;$('#gName').textContent=g.name;$('#gTag').textContent=g.tag;
+ const al=alive(),ci=al.indexOf(caller),others=al.filter(p=>p!==caller);
+ const ctx={caller:caller.name,opponent:others.length?pick(others).name:'',order:al.slice(ci).concat(al.slice(0,ci)).map(p=>p.name),target:targetFor(al.length),
+  mark:(n,on)=>toggle(n,on),only:n=>{selected=new Set([n]);renderPicker()}};
+ $('#gRules').innerHTML=g.rules(ctx).map(r=>`<li>${r}</li>`).join('');selected=new Set();renderPicker();endWidget();const w=$('#gWidget');w.innerHTML='';g.play(w,ctx)}
+function renderPicker(){const al=alive(),box=$('#picker');box.innerHTML='';al.forEach(p=>{const c=document.createElement('button');c.className='chip'+(selected.has(p.name)?' sel':'');c.textContent=p.name;c.onclick=()=>toggle(p.name);box.appendChild(c)});
+ const k=selected.size,all=k>=al.length,bc=$('#btnConfirm');$('#pickWarn').classList.toggle('hidden',!all);bc.disabled=all;bc.textContent=k?`Eliminate ${k} player${k>1?'s':''} → wait for the next ring`:'Nobody is out → wait for the next ring'}
+function toggle(n,on){if(on===undefined)on=!selected.has(n);on?selected.add(n):selected.delete(n);renderPicker()}
+$('#pickAll').onclick=()=>{selected=new Set(alive().map(p=>p.name));renderPicker()};
+$('#pickNone').onclick=()=>{selected=new Set();renderPicker()};
+$('#btnConfirm').onclick=()=>{endWidget();const out=[...selected];out.forEach(n=>{const p=players.find(x=>x.name===n);if(p){p.alive=false;p.out=round}});if(out.length)sfx.elim();if(alive().length<=1)finish();else startRound()};
+
+/* ---------- win / quit ---------- */
+function finish(){stopRing();burstConfetti();main.clear();endWidget();const w=alive()[0];show('win');$('#winName').textContent=w?w.name:'—';$('#winStats').textContent=`Survived ${round} round${round>1?'s':''} against ${players.length-1} other players.`;sfx.win();vib([200,100,200,100,400])}
+$('#btnAgain').onclick=()=>{A();newGame()};
+$('#btnNew').onclick=()=>{show('setup');renderNames()};
+let quitArm=null;
+$('#btnQuit').onclick=()=>{const q=$('#btnQuit');if(!quitArm){q.textContent='Tap again to quit';quitArm=setTimeout(()=>{q.textContent='Quit';quitArm=null},2500);return}
+ clearTimeout(quitArm);quitArm=null;q.textContent='Quit';$('#glitchOv').classList.add('hidden');stopRing();main.clear();endWidget();vib(0);show('setup');renderNames()};
+
+
+/* ---------- Christmas atmosphere: snow, garland lights, confetti ---------- */
+(function(){const cv=document.getElementById('snow'),cx=cv&&cv.getContext&&cv.getContext('2d');
+ if(!cx){window.burstConfetti=()=>{};return}
+ const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;let W=0,H=0,fl=[],conf=[];
+ function size(){if(W===innerWidth&&Math.abs(H-innerHeight)<160&&fl.length)return;W=cv.width=innerWidth;H=cv.height=innerHeight;const n=reduce?0:Math.min(70,Math.round(W/14));fl=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*2.6,s:.4+Math.random(),d:Math.random()*6}))}
+ window.burstConfetti=()=>{if(reduce)return;const cols=['#e63946','#ffd166','#5cf08a','#ffffff','#7ad7ff'];for(let i=0;i<150;i++)conf.push({x:W/2+(Math.random()-.5)*80,y:H*.38,vx:(Math.random()-.5)*15,vy:-Math.random()*15-4,w:6+Math.random()*6,h:4+Math.random()*6,c:cols[i%5],rot:Math.random()*6,vr:(Math.random()-.5)*.4,life:0})};
+ function frame(){cx.clearRect(0,0,W,H);cx.fillStyle='rgba(255,255,255,.85)';for(const f of fl){f.y+=f.s;f.d+=.02;f.x+=Math.sin(f.d)*.5;if(f.y>H+5){f.y=-5;f.x=Math.random()*W}cx.beginPath();cx.arc(f.x,f.y,f.r,0,6.3);cx.fill()}
+  conf=conf.filter(p=>p.y<H+20&&p.life<260);for(const p of conf){p.life++;p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;cx.save();cx.translate(p.x,p.y);cx.rotate(p.rot);cx.fillStyle=p.c;cx.fillRect(-p.w/2,-p.h/2,p.w,p.h);cx.restore()}
+  requestAnimationFrame(frame)}
+ size();addEventListener('resize',size);frame()})();
+(function(){const L=document.getElementById('lights'),cols=['#ff4d5e','#ffd166','#5cf08a','#7ad7ff'];let lw=0;
+ const build=()=>{if(lw===innerWidth)return;lw=innerWidth;const n=Math.max(10,Math.ceil(lw/38));L.innerHTML=Array.from({length:n},(_,i)=>`<i style="--c:${cols[i%4]};--d:${(i%5)*.3}s"></i>`).join('')};
+ build();addEventListener('resize',build)})();
+
+/* ---------- voice settings & test ---------- */
+$('#voiceOn').checked=voiceOn;
+$('#voiceOn').onchange=e=>{voiceOn=e.target.checked;store.set('ring-voice',voiceOn)};
+if(!('speechSynthesis' in window)){const n=$('#voiceNote');n.textContent='This browser has no speech voice, so the announcer text will appear on screen instead.';n.classList.remove('hidden')}
+$('#btnTestVoice').onclick=()=>{unlockAll();startRing(2.4,false);const n=$('#voiceNote');n.classList.remove('hidden');
+ if(!('speechSynthesis' in window)){n.textContent='❌ This browser has no speech engine. The announcer text will show on screen instead. Try opening the page in Safari or Chrome.';return}
+ loadVoices();const nv=voices.length;let ok=false,bad=false;n.textContent=`Testing… (voices found: ${nv})`;
+ setTimeout(()=>speak('Merry Christmas! The announcer voice is working.',{force:true,
+  start(v){ok=true;n.textContent=`✅ The voice started (${v?v.name:'default voice'}). If you cannot hear it, turn the volume up and switch off silent mode.`},
+  err(e){bad=true;n.textContent=`❌ Voice error: ${e}. Try opening the page in Safari. Captions still show on screen.`}}),2500);
+ setTimeout(()=>{if(!ok&&!bad)n.textContent=`⚠️ The voice never started (voices found: ${nv}). This app or browser is blocking speech here. Try opening the page in Safari. Captions still show on screen.`},7500)};
+renderNames();
+</script>
+</body>
+</html>
