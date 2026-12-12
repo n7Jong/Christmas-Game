@@ -1,0 +1,457 @@
+[
+ {
+  "q": "Name a food you expect to see at Noche Buena.",
+  "answers": [
+   {
+    "text": "Ham",
+    "points": 32,
+    "also": []
+   },
+   {
+    "text": "Lechon",
+    "points": 24,
+    "also": [
+     "roast pig",
+     "pork"
+    ]
+   },
+   {
+    "text": "Spaghetti",
+    "points": 18,
+    "also": [
+     "pasta"
+    ]
+   },
+   {
+    "text": "Fruit salad",
+    "points": 12,
+    "also": [
+     "salad"
+    ]
+   },
+   {
+    "text": "Cheese",
+    "points": 8,
+    "also": [
+     "queso de bola"
+    ]
+   },
+   {
+    "text": "Bibingka",
+    "points": 6,
+    "also": [
+     "rice cake"
+    ]
+   }
+  ]
+ },
+ {
+  "q": "Name something people do at a Christmas party.",
+  "answers": [
+   {
+    "text": "Eat",
+    "points": 30,
+    "also": [
+     "eating",
+     "food"
+    ]
+   },
+   {
+    "text": "Exchange gifts",
+    "points": 26,
+    "also": [
+     "gift giving",
+     "monito monita",
+     "gifts"
+    ]
+   },
+   {
+    "text": "Sing",
+    "points": 18,
+    "also": [
+     "karaoke",
+     "videoke",
+     "singing"
+    ]
+   },
+   {
+    "text": "Play games",
+    "points": 14,
+    "also": [
+     "games"
+    ]
+   },
+   {
+    "text": "Drink",
+    "points": 8,
+    "also": [
+     "drinking",
+     "beer"
+    ]
+   },
+   {
+    "text": "Dance",
+    "points": 4,
+    "also": [
+     "dancing"
+    ]
+   }
+  ]
+ },
+ {
+  "q": "Name a reason someone skips a Christmas party.",
+  "answers": [
+   {
+    "text": "Work",
+    "points": 34,
+    "also": [
+     "overtime",
+     "job"
+    ]
+   },
+   {
+    "text": "Sick",
+    "points": 24,
+    "also": [
+     "flu",
+     "illness",
+     "fever"
+    ]
+   },
+   {
+    "text": "No money",
+    "points": 18,
+    "also": [
+     "broke",
+     "budget"
+    ]
+   },
+   {
+    "text": "Traffic",
+    "points": 12,
+    "also": []
+   },
+   {
+    "text": "Lazy",
+    "points": 8,
+    "also": [
+     "tired",
+     "sleepy"
+    ]
+   },
+   {
+    "text": "Ex is there",
+    "points": 4,
+    "also": [
+     "ex"
+    ]
+   }
+  ]
+ },
+ {
+  "q": "Name something you hang on a Christmas tree.",
+  "answers": [
+   {
+    "text": "Balls",
+    "points": 36,
+    "also": [
+     "baubles",
+     "ball"
+    ]
+   },
+   {
+    "text": "Lights",
+    "points": 30,
+    "also": [
+     "christmas lights"
+    ]
+   },
+   {
+    "text": "Star",
+    "points": 16,
+    "also": []
+   },
+   {
+    "text": "Candy cane",
+    "points": 8,
+    "also": [
+     "candy"
+    ]
+   },
+   {
+    "text": "Tinsel",
+    "points": 6,
+    "also": [
+     "garland"
+    ]
+   },
+   {
+    "text": "Angel",
+    "points": 4,
+    "also": []
+   }
+  ]
+ },
+ {
+  "q": "Name a gift people pretend to like.",
+  "answers": [
+   {
+    "text": "Socks",
+    "points": 34,
+    "also": []
+   },
+   {
+    "text": "Mug",
+    "points": 24,
+    "also": [
+     "cup"
+    ]
+   },
+   {
+    "text": "Towel",
+    "points": 16,
+    "also": []
+   },
+   {
+    "text": "Picture frame",
+    "points": 12,
+    "also": [
+     "frame"
+    ]
+   },
+   {
+    "text": "Candle",
+    "points": 8,
+    "also": []
+   },
+   {
+    "text": "Calendar",
+    "points": 6,
+    "also": [
+     "planner"
+    ]
+   }
+  ]
+ },
+ {
+  "q": "Name something people do after too many drinks.",
+  "answers": [
+   {
+    "text": "Sleep",
+    "points": 30,
+    "also": [
+     "pass out",
+     "sleeping"
+    ]
+   },
+   {
+    "text": "Sing",
+    "points": 22,
+    "also": [
+     "karaoke",
+     "videoke"
+    ]
+   },
+   {
+    "text": "Vomit",
+    "points": 18,
+    "also": [
+     "throw up",
+     "puke"
+    ]
+   },
+   {
+    "text": "Cry",
+    "points": 14,
+    "also": [
+     "crying"
+    ]
+   },
+   {
+    "text": "Dance",
+    "points": 10,
+    "also": [
+     "dancing"
+    ]
+   },
+   {
+    "text": "Text their ex",
+    "points": 6,
+    "also": [
+     "call their ex",
+     "message ex",
+     "ex"
+    ]
+   }
+  ]
+ },
+ {
+  "q": "Name something you associate with Santa.",
+  "answers": [
+   {
+    "text": "Reindeer",
+    "points": 30,
+    "also": [
+     "rudolph"
+    ]
+   },
+   {
+    "text": "Gifts",
+    "points": 28,
+    "also": [
+     "presents",
+     "toys"
+    ]
+   },
+   {
+    "text": "Red suit",
+    "points": 18,
+    "also": [
+     "suit",
+     "red"
+    ]
+   },
+   {
+    "text": "Sleigh",
+    "points": 12,
+    "also": []
+   },
+   {
+    "text": "Beard",
+    "points": 8,
+    "also": [
+     "white beard"
+    ]
+   },
+   {
+    "text": "Chimney",
+    "points": 4,
+    "also": []
+   }
+  ]
+ },
+ {
+  "q": "Name an excuse for not giving a gift to your godchild.",
+  "answers": [
+   {
+    "text": "No money",
+    "points": 40,
+    "also": [
+     "broke",
+     "budget"
+    ]
+   },
+   {
+    "text": "Forgot",
+    "points": 24,
+    "also": [
+     "i forgot"
+    ]
+   },
+   {
+    "text": "Not home",
+    "points": 16,
+    "also": [
+     "away",
+     "hiding",
+     "out of town"
+    ]
+   },
+   {
+    "text": "Next year",
+    "points": 12,
+    "also": []
+   },
+   {
+    "text": "Busy",
+    "points": 8,
+    "also": [
+     "work"
+    ]
+   }
+  ]
+ },
+ {
+  "q": "Name a popular Christmas song.",
+  "answers": [
+   {
+    "text": "Jingle Bells",
+    "points": 34,
+    "also": []
+   },
+   {
+    "text": "Silent Night",
+    "points": 24,
+    "also": []
+   },
+   {
+    "text": "All I Want for Christmas Is You",
+    "points": 20,
+    "also": [
+     "all i want for christmas",
+     "mariah"
+    ]
+   },
+   {
+    "text": "Last Christmas",
+    "points": 10,
+    "also": []
+   },
+   {
+    "text": "We Wish You a Merry Christmas",
+    "points": 8,
+    "also": [
+     "we wish you"
+    ]
+   },
+   {
+    "text": "Christmas in Our Hearts",
+    "points": 4,
+    "also": []
+   }
+  ]
+ },
+ {
+  "q": "Name something that runs out at a party.",
+  "answers": [
+   {
+    "text": "Beer",
+    "points": 34,
+    "also": [
+     "alcohol",
+     "drinks",
+     "drink"
+    ]
+   },
+   {
+    "text": "Ice",
+    "points": 26,
+    "also": []
+   },
+   {
+    "text": "Food",
+    "points": 20,
+    "also": [
+     "ulam"
+    ]
+   },
+   {
+    "text": "Rice",
+    "points": 10,
+    "also": []
+   },
+   {
+    "text": "Cups",
+    "points": 6,
+    "also": [
+     "plates"
+    ]
+   },
+   {
+    "text": "Money",
+    "points": 4,
+    "also": []
+   }
+  ]
+ }
+]

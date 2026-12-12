@@ -1,0 +1,13 @@
+section.wrap.feud{overflow-y:auto}
+.feud-card{flex:none}.feud-teams{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.feud-team{display:flex;flex-direction:column;align-items:center;text-align:center;background:#0a1f16;border:2px solid #2f6a49;border-radius:14px;padding:8px}
+.feud-team.on{border-color:#ffd166}.feud-score{font-size:2rem;font-weight:700;color:#ffd166}.feud-team small{color:var(--mute);font-size:13px}
+.board{list-style:none;padding:0;display:grid;gap:6px}
+.board li{display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:6px 14px;border-radius:12px;background:#0a1f16;border:2px solid #2f6a49}
+.board li.shown{background:#ffd166;color:#2b1d00;font-weight:700;animation:pop .35s}.board .num{margin:auto;color:var(--mute)}
+.strikes{color:#ff4d5e;font-size:2rem;font-weight:700}
+.mic{display:grid;gap:8px}.mic input{flex:1;min-width:0;font:inherit;padding:10px 14px;border-radius:12px;border:2px solid #2f6a49;background:#0a1f16;color:var(--ink)}
+.qr{display:block;margin:0 auto;width:min(220px,60%);border-radius:12px}
+.join-box{text-align:center;word-break:break-all}
+.phone-page{position:fixed;inset:0;overflow-y:auto;padding:20px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.buzzer{width:min(70vw,280px);aspect-ratio:1;flex:none;border-radius:50%;font-size:2.4rem;background:#e63946;border:8px solid #ffd166}

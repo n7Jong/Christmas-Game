@@ -1,0 +1,14 @@
+{
+  "name": "the-ring-party",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.12" },
+  "scripts": {
+    "party": "vite build && node server/index.js",
+    "build": "vite build",
+    "server": "node server/index.js",
+    "test": "node --test"
+  },
+  "dependencies": { "express": "^5.1.0", "kokoro-js": "^1.2.1", "qrcode": "^1.5.4", "vue": "^3.5.0", "ws": "^8.18.0" },
+  "devDependencies": { "@vitejs/plugin-vue": "^6.0.0", "vite": "^8.0.0" }
+}
