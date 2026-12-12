@@ -8,6 +8,7 @@ import { GAMES } from './games.js'
 import { $, b, pick, shuffle, store, vib, main, sfx, tone, A, unlockAll, speak, stopVoice, setVoiceOn, voiceOn, startRing, stopRing, vibPat, endWidget } from './core.js'
 import { startEffects, burstConfetti } from './effects.js'
 import { connect } from './socket.js'
+import { hasServer } from './server.js'
 
 const MIN = 10, MAX = 20, FEUD_AT = 8
 const avatarColors = ['#e63946', '#1fa65a', '#d19a1a', '#2878b8', '#d05a8f', '#55a69a']
@@ -47,10 +48,14 @@ const alive = () => players.filter(p => p.alive)
 const mark = (name, i) => /^Player \d+$/i.test(name) ? String(i + 1) : name.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase()
 
 // The phones need to know who is playing.
-const host = connect(() => {}, () => { host.send({ type: 'host' }); if (players.length) host.send({ type: 'roster', names: players.map(p => p.name) }) })
+let host = null
+hasServer.then(server => {
+  if (server) host = connect(() => {}, () => { host.send({ type: 'host' }); if (players.length) host.send({ type: 'roster', names: players.map(p => p.name) }) })
+})
 
 // Make each name's announcement ahead of time, one by one, so calls play without a wait.
 async function prepareNames() {
+  if (!await hasServer) return
   for (const p of [...players]) {
     try { if (!(await fetch('/api/tts?text=' + encodeURIComponent(callLine(p.name)))).ok) return } catch { return }
   }
@@ -61,7 +66,7 @@ function releaseWakeLock() { wakeLock?.release().catch(() => {}); wakeLock = nul
 function start() {
   unlockAll(); requestWakeLock(); setTimeout(prepareNames)
   players = cleanNames().map((name, i) => ({ name, alive: true, out: null, color: colorOf(i) }))
-  host.send({ type: 'roster', names: players.map(p => p.name) })
+  host?.send({ type: 'roster', names: players.map(p => p.name) })
   newGame()
 }
 function newGame() { players.forEach(p => { p.alive = true; p.out = null }); round = 0; lastGame = null; feudDone = false; startRound() }
@@ -225,7 +230,7 @@ function finish() {
 function quit() {
   if (!confirm('Quit this game?')) return
   releaseWakeLock(); $('#glitchOv').classList.add('hidden'); $('#outReveal').classList.add('hidden'); stopRing(); main.clear(); endWidget(); outPending = false
-  host.send({ type: 'end' }); show('setup')
+  host?.send({ type: 'end' }); show('setup')
 }
 function testVoice() {
   unlockAll(); voiceNote.value = 'Testing…'
@@ -240,7 +245,7 @@ const snow = ref(null), lights = ref(null)
 onMounted(async () => {
   startEffects(snow.value, lights.value)
   document.addEventListener('pointerdown', e => { const bt = e.target.closest('button'); if (bt && !bt.disabled) tone(1320, .025, 'sine', .035) }, { passive: true })
-  try { info.value = await (await fetch('/api/info')).json() } catch {}
+  info.value = await hasServer
 })
 </script>
 
@@ -274,7 +279,7 @@ onMounted(async () => {
     <p class="mute small" style="margin:0">Type names in seating order, going clockwise around the circle. Empty boxes become “Player 1”, “Player 2”…</p>
     <div class="voice-row"><label class="tgl"><input id="voiceOn" v-model="voice" type="checkbox"> <span>🔊 Announcer voice</span></label><button id="btnTestVoice" class="ghost tiny" @click="testVoice">Test sound &amp; voice</button></div>
     <p v-if="voiceNote" class="mute small" style="margin:0 0 6px">{{ voiceNote }}</p>
-    <label class="tgl voice-row"><input v-model="feudOn" type="checkbox"> <span>Family Feud round at 8 players (optional, phone buzzers)</span></label>
+    <label class="tgl voice-row"><input v-model="feudOn" type="checkbox"> <span>Family Feud round at 8 players (optional)</span></label>
     <div id="names" class="names">
       <div v-for="(_, i) in count" :key="i" class="name-field">
         <button class="avatar-chip" type="button" :style="{ '--avatar': colorOf(i) }" :aria-label="`Change Player ${i + 1} avatar color`" @click="nextColor(i)"></button>

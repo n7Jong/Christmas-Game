@@ -8,6 +8,10 @@
 Do the first run at home: it installs packages and downloads the announcer voice.
 The microphone (speech recognition) needs an internet connection.
 
+## Online (Vercel)
+Static hosting has no game server, so the announcer uses the browser's voice and the
+Feud has no phone buzzers (press the name of whoever buzzes). For both, run it on the laptop.
+
 ## Announcer
 The server speaks with Kokoro, a free voice that runs on your laptop. Until it is
 ready, or if it fails, the browser's own voice is used. To change the voice, set

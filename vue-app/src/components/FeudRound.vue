@@ -1,6 +1,8 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { connect } from '../socket.js'
+import { localFeud } from '../localFeud.js'
+import { hasServer } from '../server.js'
 import { sfx, speak, stopVoice } from '../core.js'
 import { flash } from '../games.js'
 
@@ -12,13 +14,18 @@ const heard = ref(''), listening = ref(false), noMatch = ref(false), micNote = r
 const feud = computed(() => state.value.feud)
 const answering = computed(() => ['answer', 'play', 'steal'].includes(feud.value?.phase))
 
-let started = false
-const socket = connect(m => {
+let started = false, socket = null, gone = false
+function receive(m) {
   if (m.type === 'nomatch') { noMatch.value = true; sfx.tick(); return }
   state.value = m
-}, () => {
-  socket.send({ type: 'host' })
-  if (!started) { started = true; socket.send({ type: 'start', names: props.players }) }
+}
+hasServer.then(server => {
+  if (gone) return
+  if (!server) { socket = localFeud(receive); socket.send({ type: 'start', names: props.players }); return }
+  socket = connect(receive, () => {
+    socket.send({ type: 'host' })
+    if (!started) { started = true; socket.send({ type: 'start', names: props.players }) }
+  })
 })
 
 watch(() => feud.value?.message, msg => {
@@ -47,7 +54,7 @@ function listen() {
 }
 function submit() { if (heard.value.trim()) socket.send({ type: 'say', text: heard.value }) }
 function finish() { socket.send({ type: 'end' }); stopVoice(); emit('done') }
-onBeforeUnmount(() => { stopMic(); socket.close() })
+onBeforeUnmount(() => { gone = true; stopMic(); socket?.close() })
 </script>
 
 <template>
@@ -61,10 +68,11 @@ onBeforeUnmount(() => { stopMic(); socket.close() })
       </div>
 
       <template v-if="feud.phase === 'teams'">
-        <p class="center">Players: scan to use your phone as a buzzer (same Wi-Fi as this laptop).</p>
+        <p v-if="!info" class="center">No phone buzzers on this website. Press the name of whoever buzzes first.</p>
+        <p v-if="info" class="center">Players: scan to use your phone as a buzzer (same Wi-Fi as this laptop).</p>
         <img v-if="info" :src="info.qr" alt="QR code to join" class="qr">
         <p v-if="info" class="center small">{{ info.url }}</p>
-        <p class="center mute">{{ state.joined.length }} / {{ players.length }} phones joined</p>
+        <p v-if="info" class="center mute">{{ state.joined.length }} / {{ players.length }} phones joined</p>
         <button class="btn-main wide" @click="socket.send({ type: 'next' })">Start round 1</button>
       </template>
 

@@ -1,3 +1,4 @@
+import {hasServer} from './server.js';
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -82,7 +83,7 @@ function turns(w,ctx,o){
 /* ---------- backend announcer ---------- */
 let clip=null,spoken=0;
 function stopVoice(){spoken++;if(clip){clip.pause();clip=null}try{speechSynthesis.cancel()}catch(e){}}
-async function serverSpeak(t,h){const my=++spoken;const res=await fetch('/api/tts?text='+encodeURIComponent(String(t).replace(/<[^>]+>/g,'')));
+async function serverSpeak(t,h){const my=++spoken;if(!await hasServer)throw new Error('no server');const res=await fetch('/api/tts?text='+encodeURIComponent(String(t).replace(/<[^>]+>/g,'')));
  if(!res.ok)throw new Error('voice not ready');const url=URL.createObjectURL(await res.blob());if(my!==spoken)return;
  if(clip)clip.pause();clip=new Audio(url);clip.onended=()=>URL.revokeObjectURL(url);await clip.play();h&&h.start&&h.start({name:'PC announcer'})}
 function setVoiceOn(v){voiceOn=v}
