@@ -26,7 +26,7 @@ function buzz() { socket.send({ type: 'buzz' }); navigator.vibrate?.(80) }
 </script>
 
 <template>
-  <main class="phone-page">
+  <main :class="['phone-page', team && (feud.teams[0] === team ? 'santa' : 'elf')]">
     <h1>🎄 The Ring</h1>
     <template v-if="!state.roster.includes(me)">
       <p v-if="!state.roster.length">Waiting for the host to start the game…</p>

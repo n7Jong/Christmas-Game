@@ -241,6 +241,11 @@ function testVoice() {
   })
 }
 
+const canFullscreen = !!document.fullscreenEnabled
+const goFullscreen = () => document.documentElement.requestFullscreen?.().catch(() => {})
+const fullscreen = () => document.fullscreenElement ? document.exitFullscreen() : goFullscreen()
+function play() { unlockAll(); goFullscreen(); screen.value = 'setup' }
+
 const snow = ref(null), lights = ref(null)
 onMounted(async () => {
   startEffects(snow.value, lights.value)
@@ -253,9 +258,9 @@ onMounted(async () => {
 <canvas ref="snow" id="snow" aria-hidden="true"></canvas>
 <div ref="lights" id="lights" class="lights" aria-hidden="true"></div>
 <div id="caption" class="caption" aria-live="polite"></div>
-<header class="top">
+<header v-show="screen !== 'splash'" class="top">
   <div class="logo"><span class="logo-o"></span><h1>The Ring</h1></div>
-  <div v-show="inGame" id="hud" class="hud"><span id="hudRound"></span><span id="hudLeft"></span><button id="btnQuit" @click="quit" class="ghost">Quit</button></div>
+  <div class="hud"><div v-show="inGame" id="hud" class="hud"><span id="hudRound"></span><span id="hudLeft"></span><button id="btnQuit" @click="quit" class="ghost">Quit</button></div><button v-if="canFullscreen" class="ghost icon-btn" aria-label="Full screen" @click="fullscreen">⛶</button></div>
 </header>
 <div id="avatarHud" class="avatar-hud hidden" role="group" aria-label="Players remaining"></div>
 <section v-show="screen==='splash'" id="splash" class="wrap splash-screen">
@@ -263,7 +268,7 @@ onMounted(async () => {
   <p class="kicker">🎄 Christmas party game</p>
   <h2>The Ring</h2>
   <p class="splash-sub">One laptop. One circle. Who gets the call?</p>
-  <button id="btnPlay" @click="screen='setup'" class="btn-main splash-play">PLAY</button>
+  <button id="btnPlay" @click="play" class="btn-main splash-play">PLAY</button>
 </section>
 <section v-show="screen==='setup'" id="setup" class="wrap">
   <div class="hero">
@@ -340,16 +345,24 @@ onMounted(async () => {
     <p class="kicker" id="gKick"></p>
     <div id="slot" class="slot"></div>
     <div id="gBody" class="hidden">
+      <div class="g-grid">
+      <div class="g-info">
       <div class="g-head"><span id="gIcon" class="g-icon"></span><div><h2 id="gName"></h2><p id="gTag" class="mute"></p></div></div>
       <h3>Conditions</h3>
       <ol id="gRules" class="rules-list"></ol>
+      </div>
+      <div class="g-play">
       <div id="gWidget" class="widget"></div>
       <VoiceAnswer ref="mic" />
+      </div>
+      <div class="g-out">
       <h3>Who's out?</h3>
       <p class="mute small" style="margin:0">Tap every player who is eliminated, then confirm. <button id="pickAll" @click="pickAll" class="ghost tiny">Select all</button> <button id="pickNone" @click="pickNone" class="ghost tiny">Clear</button></p>
       <div id="picker" class="picker"></div>
       <p id="pickWarn" class="warn small hidden">At least one player has to stay in — play it again instead.</p>
       <button id="btnConfirm" @click="confirmOut" class="btn-main wide"></button>
+      </div>
+      </div>
     </div>
   </div>
 </section>

@@ -4,12 +4,12 @@
   "answers": [
    {
     "text": "Ham",
-    "points": 32,
+    "points": 24,
     "also": []
    },
    {
     "text": "Lechon",
-    "points": 24,
+    "points": 18,
     "also": [
      "roast pig",
      "pork"
@@ -17,30 +17,56 @@
    },
    {
     "text": "Spaghetti",
-    "points": 18,
+    "points": 14,
     "also": [
      "pasta"
     ]
    },
    {
     "text": "Fruit salad",
-    "points": 12,
+    "points": 11,
     "also": [
      "salad"
     ]
    },
    {
     "text": "Cheese",
-    "points": 8,
+    "points": 9,
     "also": [
      "queso de bola"
     ]
    },
    {
     "text": "Bibingka",
-    "points": 6,
+    "points": 7,
     "also": [
      "rice cake"
+    ]
+   },
+   {
+    "text": "Lumpia",
+    "points": 6,
+    "also": [
+     "spring roll"
+    ]
+   },
+   {
+    "text": "Chicken",
+    "points": 5,
+    "also": [
+     "fried chicken"
+    ]
+   },
+   {
+    "text": "Puto bumbong",
+    "points": 4,
+    "also": []
+   },
+   {
+    "text": "Leche flan",
+    "points": 2,
+    "also": [
+     "flan"
     ]
    }
   ]
@@ -50,7 +76,7 @@
   "answers": [
    {
     "text": "Eat",
-    "points": 30,
+    "points": 24,
     "also": [
      "eating",
      "food"
@@ -58,7 +84,7 @@
    },
    {
     "text": "Exchange gifts",
-    "points": 26,
+    "points": 18,
     "also": [
      "gift giving",
      "monito monita",
@@ -67,7 +93,7 @@
    },
    {
     "text": "Sing",
-    "points": 18,
+    "points": 14,
     "also": [
      "karaoke",
      "videoke",
@@ -76,14 +102,14 @@
    },
    {
     "text": "Play games",
-    "points": 14,
+    "points": 11,
     "also": [
      "games"
     ]
    },
    {
     "text": "Drink",
-    "points": 8,
+    "points": 9,
     "also": [
      "drinking",
      "beer"
@@ -91,9 +117,39 @@
    },
    {
     "text": "Dance",
-    "points": 4,
+    "points": 7,
     "also": [
      "dancing"
+    ]
+   },
+   {
+    "text": "Take pictures",
+    "points": 6,
+    "also": [
+     "photos",
+     "selfie"
+    ]
+   },
+   {
+    "text": "Chat",
+    "points": 5,
+    "also": [
+     "talk",
+     "gossip"
+    ]
+   },
+   {
+    "text": "Raffle",
+    "points": 4,
+    "also": [
+     "win prizes"
+    ]
+   },
+   {
+    "text": "Sleep",
+    "points": 2,
+    "also": [
+     "go home"
     ]
    }
   ]
@@ -103,7 +159,7 @@
   "answers": [
    {
     "text": "Work",
-    "points": 34,
+    "points": 24,
     "also": [
      "overtime",
      "job"
@@ -111,7 +167,7 @@
    },
    {
     "text": "Sick",
-    "points": 24,
+    "points": 18,
     "also": [
      "flu",
      "illness",
@@ -120,7 +176,7 @@
    },
    {
     "text": "No money",
-    "points": 18,
+    "points": 14,
     "also": [
      "broke",
      "budget"
@@ -128,12 +184,12 @@
    },
    {
     "text": "Traffic",
-    "points": 12,
+    "points": 11,
     "also": []
    },
    {
     "text": "Lazy",
-    "points": 8,
+    "points": 9,
     "also": [
      "tired",
      "sleepy"
@@ -141,9 +197,34 @@
    },
    {
     "text": "Ex is there",
-    "points": 4,
+    "points": 7,
     "also": [
      "ex"
+    ]
+   },
+   {
+    "text": "Out of town",
+    "points": 6,
+    "also": [
+     "travel",
+     "vacation"
+    ]
+   },
+   {
+    "text": "Forgot",
+    "points": 5,
+    "also": []
+   },
+   {
+    "text": "Not invited",
+    "points": 4,
+    "also": []
+   },
+   {
+    "text": "Rain",
+    "points": 2,
+    "also": [
+     "bad weather"
     ]
    }
   ]
@@ -153,7 +234,7 @@
   "answers": [
    {
     "text": "Balls",
-    "points": 36,
+    "points": 24,
     "also": [
      "baubles",
      "ball"
@@ -161,34 +242,60 @@
    },
    {
     "text": "Lights",
-    "points": 30,
+    "points": 18,
     "also": [
      "christmas lights"
     ]
    },
    {
     "text": "Star",
-    "points": 16,
+    "points": 14,
     "also": []
    },
    {
     "text": "Candy cane",
-    "points": 8,
+    "points": 11,
     "also": [
      "candy"
     ]
    },
    {
     "text": "Tinsel",
-    "points": 6,
+    "points": 9,
     "also": [
      "garland"
     ]
    },
    {
     "text": "Angel",
+    "points": 7,
+    "also": []
+   },
+   {
+    "text": "Bells",
+    "points": 6,
+    "also": [
+     "bell"
+    ]
+   },
+   {
+    "text": "Ribbon",
+    "points": 5,
+    "also": [
+     "bow"
+    ]
+   },
+   {
+    "text": "Santa",
     "points": 4,
     "also": []
+   },
+   {
+    "text": "Socks",
+    "points": 2,
+    "also": [
+     "stocking"
+    ]
    }
   ]
  },
@@ -197,39 +304,63 @@
   "answers": [
    {
     "text": "Socks",
-    "points": 34,
+    "points": 24,
     "also": []
    },
    {
     "text": "Mug",
-    "points": 24,
+    "points": 18,
     "also": [
      "cup"
     ]
    },
    {
     "text": "Towel",
-    "points": 16,
+    "points": 14,
     "also": []
    },
    {
     "text": "Picture frame",
-    "points": 12,
+    "points": 11,
     "also": [
      "frame"
     ]
    },
    {
     "text": "Candle",
-    "points": 8,
+    "points": 9,
     "also": []
    },
    {
     "text": "Calendar",
-    "points": 6,
+    "points": 7,
     "also": [
      "planner"
     ]
+   },
+   {
+    "text": "Soap",
+    "points": 6,
+    "also": [
+     "bath set"
+    ]
+   },
+   {
+    "text": "Underwear",
+    "points": 5,
+    "also": []
+   },
+   {
+    "text": "Handkerchief",
+    "points": 4,
+    "also": [
+     "hanky"
+    ]
+   },
+   {
+    "text": "Fruitcake",
+    "points": 2,
+    "also": []
    }
   ]
  },
@@ -238,7 +369,7 @@
   "answers": [
    {
     "text": "Sleep",
-    "points": 30,
+    "points": 24,
     "also": [
      "pass out",
      "sleeping"
@@ -246,7 +377,7 @@
    },
    {
     "text": "Sing",
-    "points": 22,
+    "points": 18,
     "also": [
      "karaoke",
      "videoke"
@@ -254,7 +385,7 @@
    },
    {
     "text": "Vomit",
-    "points": 18,
+    "points": 14,
     "also": [
      "throw up",
      "puke"
@@ -262,25 +393,53 @@
    },
    {
     "text": "Cry",
-    "points": 14,
+    "points": 11,
     "also": [
      "crying"
     ]
    },
    {
     "text": "Dance",
-    "points": 10,
+    "points": 9,
     "also": [
      "dancing"
     ]
    },
    {
     "text": "Text their ex",
-    "points": 6,
+    "points": 7,
     "also": [
      "call their ex",
      "message ex",
      "ex"
+    ]
+   },
+   {
+    "text": "Talk too much",
+    "points": 6,
+    "also": [
+     "talking"
+    ]
+   },
+   {
+    "text": "Fight",
+    "points": 5,
+    "also": [
+     "argue"
+    ]
+   },
+   {
+    "text": "Laugh",
+    "points": 4,
+    "also": [
+     "laughing"
+    ]
+   },
+   {
+    "text": "Confess",
+    "points": 2,
+    "also": [
+     "say i love you"
     ]
    }
   ]
@@ -290,14 +449,14 @@
   "answers": [
    {
     "text": "Reindeer",
-    "points": 30,
+    "points": 24,
     "also": [
      "rudolph"
     ]
    },
    {
     "text": "Gifts",
-    "points": 28,
+    "points": 18,
     "also": [
      "presents",
      "toys"
@@ -305,7 +464,7 @@
    },
    {
     "text": "Red suit",
-    "points": 18,
+    "points": 14,
     "also": [
      "suit",
      "red"
@@ -313,20 +472,46 @@
    },
    {
     "text": "Sleigh",
-    "points": 12,
+    "points": 11,
     "also": []
    },
    {
     "text": "Beard",
-    "points": 8,
+    "points": 9,
     "also": [
      "white beard"
     ]
    },
    {
     "text": "Chimney",
-    "points": 4,
+    "points": 7,
     "also": []
+   },
+   {
+    "text": "Elves",
+    "points": 6,
+    "also": [
+     "elf"
+    ]
+   },
+   {
+    "text": "North Pole",
+    "points": 5,
+    "also": []
+   },
+   {
+    "text": "Cookies",
+    "points": 4,
+    "also": [
+     "milk"
+    ]
+   },
+   {
+    "text": "Ho ho ho",
+    "points": 2,
+    "also": [
+     "laugh"
+    ]
    }
   ]
  },
@@ -335,7 +520,7 @@
   "answers": [
    {
     "text": "No money",
-    "points": 40,
+    "points": 24,
     "also": [
      "broke",
      "budget"
@@ -343,31 +528,63 @@
    },
    {
     "text": "Forgot",
-    "points": 24,
+    "points": 18,
     "also": [
      "i forgot"
     ]
    },
    {
     "text": "Not home",
-    "points": 16,
+    "points": 14,
     "also": [
      "away",
-     "hiding",
-     "out of town"
+     "hiding"
     ]
    },
    {
     "text": "Next year",
-    "points": 12,
+    "points": 11,
     "also": []
    },
    {
     "text": "Busy",
-    "points": 8,
+    "points": 9,
     "also": [
      "work"
     ]
+   },
+   {
+    "text": "Sick",
+    "points": 7,
+    "also": [
+     "fever"
+    ]
+   },
+   {
+    "text": "No bonus yet",
+    "points": 6,
+    "also": [
+     "bonus"
+    ]
+   },
+   {
+    "text": "Already gave one",
+    "points": 5,
+    "also": [
+     "gave already"
+    ]
+   },
+   {
+    "text": "Too old",
+    "points": 4,
+    "also": [
+     "grown up"
+    ]
+   },
+   {
+    "text": "Traffic",
+    "points": 2,
+    "also": []
    }
   ]
  },
@@ -376,17 +593,17 @@
   "answers": [
    {
     "text": "Jingle Bells",
-    "points": 34,
-    "also": []
-   },
-   {
-    "text": "Silent Night",
     "points": 24,
     "also": []
    },
    {
+    "text": "Silent Night",
+    "points": 18,
+    "also": []
+   },
+   {
     "text": "All I Want for Christmas Is You",
-    "points": 20,
+    "points": 14,
     "also": [
      "all i want for christmas",
      "mariah"
@@ -394,20 +611,42 @@
    },
    {
     "text": "Last Christmas",
-    "points": 10,
+    "points": 11,
     "also": []
    },
    {
     "text": "We Wish You a Merry Christmas",
-    "points": 8,
+    "points": 9,
     "also": [
      "we wish you"
     ]
    },
    {
     "text": "Christmas in Our Hearts",
+    "points": 7,
+    "also": []
+   },
+   {
+    "text": "Joy to the World",
+    "points": 6,
+    "also": []
+   },
+   {
+    "text": "Feliz Navidad",
+    "points": 5,
+    "also": []
+   },
+   {
+    "text": "Deck the Halls",
     "points": 4,
     "also": []
+   },
+   {
+    "text": "Santa Claus Is Coming to Town",
+    "points": 2,
+    "also": [
+     "santa claus"
+    ]
    }
   ]
  },
@@ -416,7 +655,7 @@
   "answers": [
    {
     "text": "Beer",
-    "points": 34,
+    "points": 24,
     "also": [
      "alcohol",
      "drinks",
@@ -425,31 +664,59 @@
    },
    {
     "text": "Ice",
-    "points": 26,
+    "points": 18,
     "also": []
    },
    {
     "text": "Food",
-    "points": 20,
+    "points": 14,
     "also": [
      "ulam"
     ]
    },
    {
     "text": "Rice",
-    "points": 10,
+    "points": 11,
     "also": []
    },
    {
     "text": "Cups",
-    "points": 6,
+    "points": 9,
     "also": [
      "plates"
     ]
    },
    {
     "text": "Money",
+    "points": 7,
+    "also": []
+   },
+   {
+    "text": "Soda",
+    "points": 6,
+    "also": [
+     "softdrinks",
+     "coke"
+    ]
+   },
+   {
+    "text": "Chairs",
+    "points": 5,
+    "also": [
+     "seats"
+    ]
+   },
+   {
+    "text": "Snacks",
     "points": 4,
+    "also": [
+     "pulutan",
+     "chips"
+    ]
+   },
+   {
+    "text": "Patience",
+    "points": 2,
     "also": []
    }
   ]

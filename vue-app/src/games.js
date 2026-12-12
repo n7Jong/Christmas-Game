@@ -310,3 +310,6 @@ const GAMES=[
 ];
 
 export {GAMES,flash};
+
+import { DRINKING } from './drinking.js';
+GAMES.push(...DRINKING);

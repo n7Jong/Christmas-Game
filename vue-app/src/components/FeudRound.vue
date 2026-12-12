@@ -12,6 +12,8 @@ const emit = defineEmits(['done'])
 const state = ref({ joined: [], feud: null })
 const heard = ref(''), listening = ref(false), noMatch = ref(false), micNote = ref('')
 const feud = computed(() => state.value.feud)
+const rows = computed(() => Math.ceil((feud.value?.board.length || 0) / 2))
+const strikePop = ref(0)
 const answering = computed(() => ['answer', 'play', 'steal'].includes(feud.value?.phase))
 
 let started = false, socket = null, gone = false
@@ -33,7 +35,7 @@ watch(() => feud.value?.message, msg => {
   heard.value = ''; noMatch.value = false; stopMic()
   speak(feud.value.phase === 'faceoff' ? `${feud.value.question} ${msg}` : msg)
 })
-watch(() => feud.value?.strikes, (n, old) => { if (n > (old || 0)) { sfx.buzz(); flash('#e00024') } })
+watch(() => feud.value?.strikes, (n, old) => { if (n > (old || 0)) { sfx.buzz(); flash('#e00024'); strikePop.value++ } })
 watch(() => feud.value?.board.filter(a => a.shown).length, (n, old) => { if (n > (old || 0)) sfx.win() })
 
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
@@ -60,7 +62,8 @@ onBeforeUnmount(() => { gone = true; stopMic(); socket?.close() })
 <template>
   <section class="wrap feud">
     <div v-if="feud" class="card feud-card">
-      <p class="kicker">Christmas Family Feud<span v-if="feud.round"> · Round {{ feud.round }}</span></p>
+      <h2 class="feud-title">Christmas Family Feud<small v-if="feud.round"> · Round {{ feud.round }}</small></h2>
+      <div v-if="strikePop && feud.strikes" :key="strikePop" class="strike-pop" aria-hidden="true"><span v-for="n in feud.strikes" :key="n">✕</span></div>
       <div class="feud-teams">
         <div v-for="(t, i) in feud.teams" :key="t.name" :class="['feud-team', { on: feud.winner === i }]">
           <b>{{ t.name }}</b><span class="feud-score">{{ t.score }}</span><small>{{ t.players.join(', ') }}</small>
@@ -77,15 +80,19 @@ onBeforeUnmount(() => { gone = true; stopMic(); socket?.close() })
       </template>
 
       <template v-else>
+        <div :class="['feud-layout', { playing: feud.phase === 'faceoff' || answering }]">
+        <div>
         <p class="qtext">{{ feud.question }}</p>
         <p class="center">{{ feud.message }}</p>
-        <ol class="board">
+        <ol class="board" :style="{ '--rows': rows }">
           <li v-for="(a, i) in feud.board" :key="i" :class="{ shown: a.shown }">
             <template v-if="a.shown"><span>{{ a.text }}</span><b>{{ a.points }}</b></template>
             <span v-else class="num">{{ i + 1 }}</span>
           </li>
         </ol>
         <p class="center">Bank: <b>{{ feud.bank }}</b> <span class="strikes">{{ '✕'.repeat(feud.strikes) }}</span></p>
+        </div>
+        <div>
 
         <div v-if="feud.phase === 'faceoff'" class="row">
           <button v-for="n in feud.faceoff" :key="n" class="ghost" @click="socket.send({ type: 'hostBuzz', name: n })">{{ n }} buzzed</button>
@@ -112,6 +119,8 @@ onBeforeUnmount(() => { gone = true; stopMic(); socket?.close() })
 
         <button v-if="feud.phase === 'roundEnd'" class="btn-main wide" @click="socket.send({ type: 'next' })">{{ feud.round >= feud.rounds ? 'Tie-breaker round' : 'Next round' }}</button>
         <button v-if="feud.phase === 'over'" class="btn-main wide" @click="finish">Back to the elimination game</button>
+        </div>
+        </div>
       </template>
       <button v-if="feud.phase !== 'over'" class="ghost tiny" @click="finish">Skip the Feud</button>
     </div>

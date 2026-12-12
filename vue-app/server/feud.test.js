@@ -37,3 +37,11 @@ test('phones never receive hidden answers', () => {
   g.nextRound()
   assert.ok(!JSON.stringify(g.view(false)).includes('Lechon'))
 })
+
+test('every survey answer can be reached by saying it', async () => {
+  const { readFileSync } = await import('node:fs')
+  for (const s of JSON.parse(readFileSync(new URL('./surveys.json', import.meta.url)))) {
+    assert.ok(s.answers.length <= 10)
+    s.answers.forEach((a, i) => assert.equal(findAnswer(a.text, s.answers), i, `${s.q} ${a.text}`))
+  }
+})
